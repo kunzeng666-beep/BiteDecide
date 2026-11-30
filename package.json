@@ -7,7 +7,11 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "gen:foods": "node scripts/generate-food-images.mjs",
+    "gen:questions": "node scripts/generate-question-images.mjs",
+    "optimize:images": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/optimize-images.ps1",
+    "optimize:questions": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/optimize-images.ps1 -TargetDir public/images/questions -MaxWidth 800 -Quality 85"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
