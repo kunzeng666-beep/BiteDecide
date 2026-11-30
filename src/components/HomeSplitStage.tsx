@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import type { FoodItem } from '../types/food';
 import type { EnvironmentContextData } from '../utils/amapWeather';
 import TopHud from './TopHud';
+import ChefStageView from './chef/ChefStageView';
 import GachaStageView from './gacha/GachaStageView';
 import ChefIllustration from './illustrations/ChefIllustration';
 import GachaIllustration from './illustrations/GachaIllustration';
@@ -65,35 +66,26 @@ export default function HomeSplitStage() {
             </div>
           </div>
 
-          <div className="relative z-10 flex flex-col lg:flex-row items-center justify-center gap-10 lg:gap-12 w-full max-w-[1160px] p-6 mt-8">
-            <div
-              className={`relative flex flex-col items-center text-center shrink-0 transition-transform duration-400 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
-                mode === 'overview'
-                  ? 'group-hover:-translate-y-2 group-hover:scale-[1.03]'
-                  : ''
-              }`}
-            >
-              {/* 环绕小厨师的纯美食图案贴纸（无文字，仅在首页分屏态展示） */}
-              {mode === 'overview' && (
-                <>
-                  <div className="sketch-sticker sticker-float-a hidden sm:flex items-center justify-center w-14 h-14 rounded-2xl -rotate-6 absolute -top-2 -left-8 xl:-left-12 bg-[#fffbeb] text-3xl z-20 group-hover:-translate-x-2 transition-transform">
-                    🍜
-                  </div>
-                  <div className="sketch-sticker sticker-float-b hidden sm:flex items-center justify-center w-14 h-14 rounded-2xl rotate-6 absolute top-1 -right-8 xl:-right-12 bg-[#fde68a] text-3xl z-20 group-hover:translate-x-2 transition-transform">
-                    🍛
-                  </div>
-                  <div className="sketch-sticker sticker-float-b hidden md:flex items-center justify-center w-13 h-13 rounded-2xl rotate-6 absolute bottom-38 -left-9 xl:-left-14 bg-white text-2xl z-20 group-hover:-translate-x-2 transition-transform">
-                    🍲
-                  </div>
-                  <div className="sketch-sticker sticker-float-a hidden md:flex items-center justify-center w-13 h-13 rounded-2xl -rotate-6 absolute bottom-40 -right-8 xl:-right-12 bg-white text-2xl z-20 group-hover:translate-x-2 transition-transform">
-                    🥟
-                  </div>
-                </>
-              )}
+          {mode === 'overview' ? (
+            /* 首页分屏态下的小厨师与引导卡片 */
+            <div className="relative z-10 flex flex-col items-center justify-center p-6 mt-8">
+              <div className="relative flex flex-col items-center text-center shrink-0 transition-transform duration-400 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-translate-y-2 group-hover:scale-[1.03]">
+                {/* 环绕小厨师的纯美食图案贴纸（无文字，仅在首页分屏态展示） */}
+                <div className="sketch-sticker sticker-float-a hidden sm:flex items-center justify-center w-14 h-14 rounded-2xl -rotate-6 absolute -top-2 -left-8 xl:-left-12 bg-[#fffbeb] text-3xl z-20 group-hover:-translate-x-2 transition-transform">
+                  🍜
+                </div>
+                <div className="sketch-sticker sticker-float-b hidden sm:flex items-center justify-center w-14 h-14 rounded-2xl rotate-6 absolute top-1 -right-8 xl:-right-12 bg-[#fde68a] text-3xl z-20 group-hover:translate-x-2 transition-transform">
+                  🍛
+                </div>
+                <div className="sketch-sticker sticker-float-b hidden md:flex items-center justify-center w-13 h-13 rounded-2xl rotate-6 absolute bottom-38 -left-9 xl:-left-14 bg-white text-2xl z-20 group-hover:-translate-x-2 transition-transform">
+                  🍲
+                </div>
+                <div className="sketch-sticker sticker-float-a hidden md:flex items-center justify-center w-13 h-13 rounded-2xl -rotate-6 absolute bottom-40 -right-8 xl:-right-12 bg-white text-2xl z-20 group-hover:translate-x-2 transition-transform">
+                  🥟
+                </div>
 
-              <ChefIllustration />
+                <ChefIllustration />
 
-              {mode === 'overview' && (
                 <div className="sketch-box mt-2 max-w-[340px] px-6 py-4 text-center">
                   <div className="text-[22px] font-black mb-1.5 flex items-center justify-center gap-2">
                     <span>👨‍🍳</span>
@@ -107,35 +99,19 @@ export default function HomeSplitStage() {
                     <span>→</span>
                   </div>
                 </div>
-              )}
-            </div>
-
-            {mode === 'chef' && (
-              <div
-                onClick={(e) => e.stopPropagation()}
-                className="sketch-box w-[480px] max-w-[90vw] p-7 flex flex-col gap-4 animate-pop-in"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="bg-[#fde68a] border-2 border-[#3b2314] px-3 py-1 rounded-full text-xs font-extrabold">
-                    💬 小厨师定制问答 · 准备就绪
-                  </span>
-                  <span className="text-xs text-[#6e4730] font-bold">
-                    已感知：{envContext?.temperature ?? 20}°C{' '}
-                    {envContext?.weather ?? '晴'} ·{' '}
-                    {envContext?.mealTimeLabel ?? '今日食光'}
-                  </span>
-                </div>
-
-                <h2 className="text-[21px] font-black leading-snug">
-                  “客官里面请！接下来告诉我你此刻的心情、口味、口感与分量偏好，我立刻为你掌勺推荐！”
-                </h2>
-
-                <p className="text-sm text-[#6e4730] font-semibold">
-                  （4 步图文问答与智能加权算分面板将在下一步正式接入）
-                </p>
               </div>
-            )}
-          </div>
+            </div>
+          ) : mode === 'chef' ? (
+            /* 进入小厨师全屏态：沉浸式暖心小馆舞台 + 对话气泡 4 步图文问答与智能推荐 */
+            <div className="relative z-10 w-full h-full flex items-center justify-center">
+              <ChefStageView
+                envContext={envContext}
+                onConfirmFood={(food) => {
+                  setConfirmedFood(food);
+                }}
+              />
+            </div>
+          ) : null}
         </section>
 
         {/* ==================== 右半屏：美食扭蛋机（随机盲盒） ==================== */}
@@ -192,7 +168,7 @@ export default function HomeSplitStage() {
                 </div>
               </div>
             </div>
-          ) : (
+          ) : mode === 'gacha' ? (
             /* 进入扭蛋机全屏态：沉浸式居中扭蛋舞台 + 完整三段式破壳动效 */
             <div className="relative z-10 w-full h-full flex items-center justify-center">
               <GachaStageView
@@ -201,7 +177,7 @@ export default function HomeSplitStage() {
                 }}
               />
             </div>
-          )}
+          ) : null}
         </section>
       </main>
 

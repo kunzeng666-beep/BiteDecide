@@ -1,21 +1,40 @@
-export default function ChefIllustration() {
+interface ChefIllustrationProps {
+  size?: 'normal' | 'large';
+  showHalo?: boolean;
+  cooking?: boolean;
+}
+
+export default function ChefIllustration({
+  size = 'normal',
+  showHalo = true,
+  cooking = false,
+}: ChefIllustrationProps) {
+  const sizeClass =
+    size === 'large'
+      ? 'w-[280px] h-[270px] sm:w-[340px] sm:h-[328px] lg:w-[390px] lg:h-[376px]'
+      : 'w-[310px] h-[300px] md:w-[365px] md:h-[350px]';
+
   return (
     <svg
       viewBox="0 0 280 270"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className="w-[310px] h-[300px] md:w-[365px] md:h-[350px] shrink-0 drop-shadow-[0_10px_20px_rgba(59,35,20,0.08)]"
+      className={`${sizeClass} shrink-0 drop-shadow-[0_10px_20px_rgba(59,35,20,0.08)] ${
+        cooking ? 'chef-cooking' : ''
+      }`}
     >
-      {/* 暖黄背景光晕圆 */}
-      <circle
-        cx="140"
-        cy="145"
-        r="105"
-        fill="#FDE68A"
-        stroke="#3B2314"
-        strokeWidth="3.5"
-        strokeDasharray="8 6"
-      />
+      {/* 暖黄背景光晕圆（在首页分屏展示，全屏暖心小馆中可隐藏以防遮挡背景） */}
+      {showHalo && (
+        <circle
+          cx="140"
+          cy="145"
+          r="105"
+          fill="#FDE68A"
+          stroke="#3B2314"
+          strokeWidth="3.5"
+          strokeDasharray="8 6"
+        />
+      )}
 
       {/* 厨师帽 (蓬松云朵造型) */}
       <path

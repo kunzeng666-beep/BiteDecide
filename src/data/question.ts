@@ -161,8 +161,8 @@ export const QUESTION_BANK: Question[] = [
             },
             {
                 label: "奶香清甜",
-                image: "/images/questions/flavor3_mild.jpg",   // 画面：散发柔和热气的鲜奶、椰汁与清炖盅
-                value: "mild",
+                image: "/images/questions/flavor3_sweet.jpg",  // 画面：散发柔和热气的鲜奶、椰汁、焦糖布丁与香甜点心
+                value: "sweet",
             },
         ],
     },

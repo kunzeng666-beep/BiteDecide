@@ -14,8 +14,8 @@ export type MealTime = "breakfast" | "lunch" | "tea" | "dinner" | "supper"; //�
 //早餐/午餐/下午茶/晚餐/夜宵
 export type MoodTag = "stressed" | "tired" | "reward" | "casual"; //食物契合哪种心情（如"friedChicken"契合"stressed"）
 //高压/疲惫/愉悦/平常
-export type Flavor = "spicy" | "savory" | "sour" | "mild"; //食物的口味（如"maLaTang"契合"spicy"）
-//辣/咸鲜/酸爽/清甜
+export type Flavor = "spicy" | "savory" | "sour" | "mild" | "sweet"; //食物的口味（如"maLaTang"契合"spicy"，甜品契合"sweet"）
+//辣/咸鲜/酸爽/清淡/甜香
 export type Texture = "soup" | "dry" | "crispy" | "soft"; //食物的口感（如"noodles"属于"soup"）
 //汤水/干噎/酥脆/软糯
 export type Scale = "snack" | "simple" | "hearty" | "feast"; //食物的规格（如"steak"适于"hearty"）

@@ -1,6 +1,7 @@
 import { FOOD_ITEMS } from '../data/foods';
 import type {
   Flavor,
+  FoodCategory,
   FoodItem,
   MealTime,
   MoodTag,
@@ -87,6 +88,7 @@ const FLAVOR_LABELS: Record<Flavor, string> = {
   savory: '浓香咸鲜',
   sour: '酸爽开胃',
   mild: '清淡温和',
+  sweet: '香甜治愈',
 };
 
 const TEXTURE_LABELS: Record<Texture, string> = {
@@ -113,7 +115,11 @@ function roundScore(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
-function scoreFlavor(foodFlavors: readonly Flavor[], target: Flavor): {
+function scoreFlavor(
+  foodFlavors: readonly Flavor[],
+  target: Flavor,
+  targetScale: Scale
+): {
   score: number;
   matched: boolean;
 } {
@@ -125,12 +131,28 @@ function scoreFlavor(foodFlavors: readonly Flavor[], target: Flavor): {
     };
   }
 
-  // 用户明确想吃清淡温和时，给纯重辣食物温和降权，避免推荐踩雷
-  if (target === 'mild' && foodFlavors[0] === 'spicy') {
+  // 用户明确想吃清淡温和或香甜时，给纯重辣食物温和降权，避免推荐踩雷
+  if ((target === 'mild' || target === 'sweet') && foodFlavors[0] === 'spicy') {
     return { score: -4, matched: false };
   }
 
-  // “清淡”与“咸鲜”之间、“麻辣”与“酸爽”之间有一定风味兼容性
+  // 用户选清淡且吃正餐/简餐时，纯甜点不给加分；仅在点解馋小吃时给予轻度兼容
+  if (target === 'mild' && foodFlavors[0] === 'sweet') {
+    return {
+      score: targetScale === 'snack' ? SCORE_WEIGHTS.flavor * 0.3 : 0,
+      matched: false,
+    };
+  }
+
+  // 用户选香甜时，温和清淡或酸甜类给予适度兼容
+  if (
+    target === 'sweet' &&
+    (foodFlavors.includes('mild') || foodFlavors.includes('sour'))
+  ) {
+    return { score: SCORE_WEIGHTS.flavor * 0.3, matched: false };
+  }
+
+  // “清淡”与“咸鲜”之间有一定风味兼容性
   const isMildSavoryCompat =
     (target === 'mild' && foodFlavors.includes('savory')) ||
     (target === 'savory' && foodFlavors.includes('mild'));
@@ -270,6 +292,110 @@ function scoreClimate(
   return score;
 }
 
+function hashDishName(name: string): number {
+  let hash = 0;
+  for (let i = 0; i < name.length; i += 1) {
+    hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+  }
+  return hash;
+}
+
+function pickBySeed<T>(items: readonly T[], seed: number): T {
+  return items[seed % items.length];
+}
+
+function buildDishPhrase(food: FoodItem, seed: number): string {
+  // 优先按温度与口味特征匹配动词，防止凉菜/甜品/汤类出现“滋滋冒香”等穿帮台词
+  const isColdOrCoolOnly =
+    food.temperature[0] === 'cold' ||
+    (food.temperature[0] === 'cool' && !food.temperature.includes('hot'));
+  const isSweetPrimary = food.flavor[0] === 'sweet';
+
+  if (isColdOrCoolOnly) {
+    if (isSweetPrimary) {
+      return pickBySeed(
+        [
+          `来份冰爽香甜的${food.name}`,
+          `尝一口清甜解腻的${food.name}`,
+          `吃点凉丝丝的${food.name}`,
+        ],
+        seed
+      );
+    }
+    return pickBySeed(
+      [
+        `来份冰爽开胃的${food.name}`,
+        `吃点清爽惹味的${food.name}`,
+        `尝尝爽口不腻的${food.name}`,
+      ],
+      seed
+    );
+  }
+
+  if (isSweetPrimary) {
+    return pickBySeed(
+      [
+        `来份香甜治愈的${food.name}`,
+        `尝一口甜甜糯糯的${food.name}`,
+        `点份满足感满满的${food.name}`,
+      ],
+      seed
+    );
+  }
+
+  const templates: Record<FoodCategory, readonly string[]> = {
+    hotpot: [
+      `来一锅热气翻滚的${food.name}`,
+      `围着冒热气的${food.name}吃个酣畅`,
+      `整上一份滚烫鲜香的${food.name}`,
+    ],
+    noodle: [
+      `吸溜一碗热乎乎的${food.name}`,
+      `来碗汤浓面滑的${food.name}`,
+      `趁热嗦一口喷香的${food.name}`,
+    ],
+    rice: [
+      `端上一份扎实下饭的${food.name}`,
+      `大口扒拉这份浓香的${food.name}`,
+      `来份锅气满满的${food.name}`,
+    ],
+    fastfood: [
+      `大口咬下这份满足感拉满的${food.name}`,
+      `来份香气直冲脑门的${food.name}`,
+      `整一份痛痛快快的${food.name}`,
+    ],
+    snack: [
+      `随手来份烟火气十足的${food.name}`,
+      `趁热尝一口地道的${food.name}`,
+      `来点顺手又解馋的${food.name}`,
+    ],
+    bbq:
+      food.texture[0] === 'soup'
+        ? [
+            `整一锅热辣够味的${food.name}`,
+            `来份汤汁浓香的${food.name}`,
+            `吃顿过瘾的${food.name}`,
+          ]
+        : [
+            `整一顿焦香扑鼻的${food.name}`,
+            `来份烟火气满满的${food.name}`,
+            `尝尝滋滋冒香的${food.name}`,
+          ],
+    porridge: [
+      `喝碗温润落胃的${food.name}`,
+      `慢悠悠享用一份暖心的${food.name}`,
+      `来份温和顺口的${food.name}`,
+    ],
+    light: [
+      `来份清爽无负担的${food.name}`,
+      `吃点轻盈爽口的${food.name}`,
+      `试试清新解腻的${food.name}`,
+    ],
+  };
+
+  return pickBySeed(templates[food.category], seed);
+}
+
 function buildRecommendationReason(
   food: FoodItem,
   answers: ChefAnswers,
@@ -282,6 +408,9 @@ function buildRecommendationReason(
   },
   matchedDimensions: QuestionDimension[]
 ): { reasonTags: string[]; chefPitch: string } {
+  const seed = hashDishName(food.name);
+  const dishPhrase = buildDishPhrase(food, seed);
+
   const isRainOrSnow =
     !env.ignoreEnvironment &&
     (env.weather.includes('雨') || env.weather.includes('雪'));
@@ -291,30 +420,82 @@ function buildRecommendationReason(
   const isWarmFood =
     food.temperature.includes('hot') || food.temperature.includes('warm');
 
-  let envLead = '';
   let highlightEnvTag = '';
   let normalEnvTag = '';
+  let openingClause = '';
+
   if (!env.ignoreEnvironment) {
     if (isRainOrSnow && isWarmFood) {
       highlightEnvTag = '雨天暖胃';
-      envLead = `外面${env.weather}微凉，正适合来份热乎的`;
+      openingClause = pickBySeed(
+        [
+          `外面${env.weather}微凉，${dishPhrase}`,
+          `这种${env.weather}天最适合${dishPhrase}`,
+          `${dishPhrase}，刚好驱散外面${env.weather}的凉意`,
+        ],
+        seed + 1
+      );
     } else if (isHotWeather && isCoolFood) {
       highlightEnvTag = '清爽解暑';
-      envLead = `这会儿 ${env.temperature}°C 有点闷热，吃点清爽的最舒坦`;
+      openingClause = pickBySeed(
+        [
+          `这会儿 ${env.temperature}°C 有点闷热，${dishPhrase}`,
+          `天气热腾腾的，${dishPhrase}最解暑`,
+        ],
+        seed + 1
+      );
     } else if (isHotWeather && answers.flavor === 'spicy') {
-      envLead = `热天偏要吃口过瘾的`;
+      openingClause = pickBySeed(
+        [
+          `热天偏要吃口过瘾的，${dishPhrase}`,
+          `以热制热才带劲，${dishPhrase}`,
+        ],
+        seed + 1
+      );
     } else if (env.mealTime === 'supper' && food.mealTime.includes('supper')) {
       highlightEnvTag = '夜宵绝配';
-      envLead = `深夜烟火气正浓，这份夜宵最慰藉`;
-    } else if (env.mealTime === 'breakfast' && food.mealTime.includes('breakfast')) {
+      openingClause = pickBySeed(
+        [
+          `深夜烟火气正浓，${dishPhrase}`,
+          `这个点肚子叫了，${dishPhrase}最慰藉`,
+        ],
+        seed + 1
+      );
+    } else if (
+      env.mealTime === 'breakfast' &&
+      food.mealTime.includes('breakfast')
+    ) {
       highlightEnvTag = '元气早餐';
-      envLead = `清晨赶着开局，来份踏实的刚好`;
+      openingClause = pickBySeed(
+        [
+          `清晨开局要踏实，${dishPhrase}`,
+          `一早趁热吃才舒服，${dishPhrase}`,
+        ],
+        seed + 1
+      );
     } else if (env.mealTime === 'tea' && food.mealTime.includes('tea')) {
       highlightEnvTag = '午后小憩';
-      envLead = `下午茶时间到了，用它解解馋最惬意`;
+      openingClause = pickBySeed(
+        [
+          `午后小憩时刻，${dishPhrase}解解馋`,
+          `下午正好缺口点心，${dishPhrase}`,
+        ],
+        seed + 1
+      );
     } else if (food.mealTime.includes(env.mealTime)) {
       normalEnvTag = `贴合${env.mealTimeLabel}`;
     }
+  }
+
+  if (!openingClause) {
+    openingClause = pickBySeed(
+      [
+        `这顿不如${dishPhrase}`,
+        `我觉得很适合${dishPhrase}`,
+        `要不试试${dishPhrase}`,
+      ],
+      seed + 2
+    );
   }
 
   const reasonTags: string[] = [];
@@ -340,17 +521,51 @@ function buildRecommendationReason(
       case 'stressed':
         moodClause =
           answers.flavor === 'spicy' || answers.texture === 'crispy'
-            ? '够味又解压，一口把烦躁统统甩掉'
-            : '用实在的好味道帮你把压力卸下来';
+            ? pickBySeed(
+                [
+                  '够味又解压，一口把烦躁统统甩掉',
+                  '痛快过把瘾，把积累的压力全吃散',
+                  '重口刺激最解气，吃完心情立马来劲',
+                ],
+                seed
+              )
+            : pickBySeed(
+                [
+                  '用实在的好味道帮你把压力卸下来',
+                  '先好好吃顿饭，烦心事待会儿再说',
+                ],
+                seed
+              );
         break;
       case 'tired':
-        moodClause = '今天辛苦了，吃点温润顺口、不用费神的最治愈';
+        moodClause = pickBySeed(
+          [
+            '辛苦一天了，吃点顺口落胃的最治愈',
+            '不用费神挑拣，暖暖和和把电量补满',
+            '慰劳一下疲惫的自己，吃舒服了才有力气',
+          ],
+          seed
+        );
         break;
       case 'reward':
-        moodClause = '心情这么好，就该用这顿有仪式感的美味好好犒劳自己';
+        moodClause = pickBySeed(
+          [
+            '心情这么好，就该好好犒劳自己一顿',
+            '难得开心一回，吃顿有仪式感的才够味',
+            '好心情配好味道，这顿必须安排明白',
+          ],
+          seed
+        );
         break;
       case 'casual':
-        moodClause = '不纠结不折腾，稳稳当当吃得舒心';
+        moodClause = pickBySeed(
+          [
+            '不纠结不折腾，稳稳当当吃得舒心',
+            '日常干饭图个省心顺口，闭眼选也稳妥',
+            '平平淡淡的日子，有一口好饭就很满足',
+          ],
+          seed
+        );
         break;
     }
   }
@@ -362,19 +577,27 @@ function buildRecommendationReason(
     .filter(Boolean)
     .join('又');
 
-  const parts: string[] = [];
-  if (envLead) parts.push(envLead);
-  if (moodClause) {
-    parts.push(moodClause);
-  } else if (flavorTexturePart) {
-    parts.push(`主打一个${flavorTexturePart}，很贴你现在胃口`);
-  } else {
-    parts.push(`综合口味与份量最稳妥，盲选也不踩雷`);
-  }
+  const tailClause = moodClause
+    ? moodClause
+    : flavorTexturePart
+      ? pickBySeed(
+          [
+            `主打一个${flavorTexturePart}，很贴你现在胃口`,
+            `${flavorTexturePart}的口感正对你的路子`,
+          ],
+          seed
+        )
+      : pickBySeed(
+          [
+            '综合口味和份量都很稳妥，盲选不踩雷',
+            '换个思路尝尝鲜，说不定正合你心意',
+          ],
+          seed
+        );
 
   return {
     reasonTags: reasonTags.slice(0, 3),
-    chefPitch: `${parts.join('，')}！`,
+    chefPitch: `${openingClause}，${tailClause}！`,
   };
 }
 
@@ -397,7 +620,7 @@ export function scoreSingleFood(
   const temperature = envContext?.temperature ?? 20;
   const weather = envContext?.weather ?? '晴';
 
-  const flavorRes = scoreFlavor(food.flavor, answers.flavor);
+  const flavorRes = scoreFlavor(food.flavor, answers.flavor, answers.scale);
   const scaleRes = scoreScale(food.scale, answers.scale);
   const textureRes = scoreTexture(food.texture, answers.texture);
   const moodRes = scoreMood(food.moodTags, answers.moodTags);

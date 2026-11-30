@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { FOOD_ITEMS, GACHA_COLORS } from '../../data/foods';
 import type { FoodItem } from '../../types/food';
 import GachaIllustration from '../illustrations/GachaIllustration';
+import FoodImagePlaceholder from '../shared/FoodImagePlaceholder';
 import GachaShopBackdrop from './GachaShopBackdrop';
 
 export type GachaAnimPhase =
@@ -13,129 +14,6 @@ export type GachaAnimPhase =
 
 interface GachaStageViewProps {
   onConfirmFood?: (food: FoodItem) => void;
-}
-
-/**
- * 统一的手绘餐盘与刀叉占位图组件
- * 当 public/images/foods/ 下的真实图片尚未放入时自动呈现此占位图
- */
-function FoodImagePlaceholder() {
-  return (
-    <div
-      className="w-full h-full flex flex-col items-center justify-center relative select-none"
-      style={{
-        backgroundColor: '#FFF8EB',
-        backgroundImage:
-          'linear-gradient(rgba(245, 158, 11, 0.12) 1.5px, transparent 1.5px), linear-gradient(90deg, rgba(245, 158, 11, 0.12) 1.5px, transparent 1.5px)',
-        backgroundSize: '20px 20px',
-      }}
-    >
-      <svg
-        width="180"
-        height="130"
-        viewBox="0 0 180 130"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        {/* 餐垫椭圆阴影 */}
-        <ellipse cx="90" cy="72" rx="64" ry="44" fill="#FDE68A" opacity="0.6" />
-
-        {/* 左侧手绘餐叉 */}
-        <g transform="rotate(-12 30 65)">
-          <rect
-            x="26"
-            y="52"
-            width="6"
-            height="42"
-            rx="3"
-            fill="#F59E0B"
-            stroke="#3B2314"
-            strokeWidth="2.8"
-          />
-          <path
-            d="M22 32V48C22 52 36 52 36 48V32M29 32V48"
-            stroke="#3B2314"
-            strokeWidth="2.8"
-            strokeLinecap="round"
-          />
-        </g>
-
-        {/* 中央手绘双层白瓷餐盘 */}
-        <circle
-          cx="90"
-          cy="66"
-          r="44"
-          fill="#FFFDF9"
-          stroke="#3B2314"
-          strokeWidth="3.5"
-        />
-        <circle
-          cx="90"
-          cy="66"
-          r="31"
-          fill="#FFF8EB"
-          stroke="#3B2314"
-          strokeWidth="2.5"
-          strokeDasharray="6 4"
-        />
-        {/* 盘中餐盖小装饰 */}
-        <path
-          d="M74 72C74 60 106 60 106 72H74Z"
-          fill="#F59E0B"
-          stroke="#3B2314"
-          strokeWidth="2.8"
-          strokeLinejoin="round"
-        />
-        <circle
-          cx="90"
-          cy="59"
-          r="4"
-          fill="#EF5B44"
-          stroke="#3B2314"
-          strokeWidth="2.5"
-        />
-        <path
-          d="M70 72H110"
-          stroke="#3B2314"
-          strokeWidth="3"
-          strokeLinecap="round"
-        />
-
-        {/* 右侧手绘汤勺 */}
-        <g transform="rotate(12 150 65)">
-          <rect
-            x="147"
-            y="54"
-            width="6"
-            height="40"
-            rx="3"
-            fill="#F59E0B"
-            stroke="#3B2314"
-            strokeWidth="2.8"
-          />
-          <ellipse
-            cx="150"
-            cy="42"
-            rx="9"
-            ry="13"
-            fill="#FFFDF9"
-            stroke="#3B2314"
-            strokeWidth="2.8"
-          />
-        </g>
-
-        {/* 闪光小星星点缀 */}
-        <path
-          d="M52 26L54 31L59 33L54 35L52 40L50 35L45 33L50 31L52 26Z"
-          fill="#F59E0B"
-        />
-        <path
-          d="M132 22L133.5 26L137.5 27.5L133.5 29L132 33L130.5 29L126.5 27.5L130.5 26L132 22Z"
-          fill="#EF5B44"
-        />
-      </svg>
-    </div>
-  );
 }
 
 export default function GachaStageView({ onConfirmFood }: GachaStageViewProps) {
@@ -556,24 +434,26 @@ export default function GachaStageView({ onConfirmFood }: GachaStageViewProps) {
             onClick={(e) => e.stopPropagation()}
             className="sketch-box w-[400px] max-w-[90vw] p-6 bg-[#fffdf9] flex flex-col gap-4 animate-pop-in relative"
           >
-            {/* 右上角关闭按钮 */}
+            {/* 右上角贴纸风关闭按钮（置于卡片外缘，不遮挡美食插画一角） */}
             <button
               type="button"
               onClick={() => setPhase('idle')}
               title="关闭"
-              className="absolute top-4 right-4 z-10 w-8 h-8 rounded-full border-2 border-[#3b2314] bg-[#fff8eb] hover:bg-[#fde68a] font-black text-sm flex items-center justify-center cursor-pointer"
+              className="absolute -top-3.5 -right-3.5 z-10 w-9 h-9 rounded-full border-[3px] border-[#3b2314] shadow-[2px_2px_0px_#3b2314] bg-[#fff8eb] hover:bg-[#fde68a] font-black text-sm flex items-center justify-center cursor-pointer transition-colors"
             >
               ✕
             </button>
 
-            {/* 美食图片框：有真图时显示真图，否则显示统一的手绘刀叉餐盘占位图 */}
-            <div className="w-full h-44 rounded-2xl border-[3px] border-[#3b2314] overflow-hidden relative">
+            {/* 美食图片框：与 16:9 美食插画严格同比例适配，完整呈现蒸汽与餐盘 */}
+            <div className="w-full aspect-video bg-[#fff8eb] rounded-2xl border-[3px] border-[#3b2314] overflow-hidden relative">
               {!imgError && pickedFood.visual.image ? (
                 <img
                   src={pickedFood.visual.image}
                   alt={pickedFood.name}
+                  decoding="async"
+                  draggable={false}
                   onError={() => setImgError(true)}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-cover object-center"
                 />
               ) : (
                 <FoodImagePlaceholder />
