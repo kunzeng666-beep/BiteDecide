@@ -266,8 +266,8 @@ export default function OptionImageCard({
       </div>
 
       {/* 选项文字标签 */}
-      <div className="px-3 py-2.5 flex items-center justify-center">
-        <span className="text-[15px] sm:text-[16px] font-black text-[#3b2314] tracking-wide">
+      <div className="px-2 py-2 sm:px-3 sm:py-2.5 flex items-center justify-center">
+        <span className="text-[13.5px] sm:text-[15.5px] font-black text-[#3b2314] tracking-wide whitespace-nowrap">
           {option.label}
         </span>
       </div>

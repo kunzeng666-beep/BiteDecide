@@ -2,17 +2,20 @@ interface ChefIllustrationProps {
   size?: 'normal' | 'large';
   showHalo?: boolean;
   cooking?: boolean;
+  className?: string;
 }
 
 export default function ChefIllustration({
   size = 'normal',
   showHalo = true,
   cooking = false,
+  className,
 }: ChefIllustrationProps) {
   const sizeClass =
-    size === 'large'
-      ? 'w-[280px] h-[270px] sm:w-[340px] sm:h-[328px] lg:w-[390px] lg:h-[376px]'
-      : 'w-[310px] h-[300px] md:w-[365px] md:h-[350px]';
+    className ??
+    (size === 'large'
+      ? 'w-[104px] sm:w-[136px] lg:w-[min(360px,42dvh)] aspect-[280/270] h-auto'
+      : 'w-[126px] sm:w-[168px] md:w-[min(320px,34vw,38dvh)] aspect-[280/270] h-auto');
 
   return (
     <svg

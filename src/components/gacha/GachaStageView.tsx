@@ -84,7 +84,7 @@ export default function GachaStageView({ onConfirmFood }: GachaStageViewProps) {
   return (
     <div
       onClick={(e) => e.stopPropagation()}
-      className="relative w-full h-full flex flex-col items-center justify-end pb-[75px] md:pb-[95px] px-4 overflow-hidden"
+      className="relative w-full h-full flex flex-col items-center justify-end pt-14 sm:pt-16 pb-6 sm:pb-10 lg:pb-[76px] px-3 sm:px-4 overflow-hidden"
     >
       {/* 1. 柔焦浅焦糖日式美食小铺内景（花窗+暖帘+美食架+木吧台） */}
       <GachaShopBackdrop />
@@ -100,7 +100,7 @@ export default function GachaStageView({ onConfirmFood }: GachaStageViewProps) {
         <div className="relative flex flex-col items-center">
           {/* 扭蛋机背后的明亮暖白聚光光环（强烈拉开主次，瞬间聚焦主角） */}
           <div
-            className="absolute left-1/2 top-[38%] -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] md:w-[580px] md:h-[580px] rounded-full pointer-events-none z-10"
+            className="absolute left-1/2 top-[38%] -translate-x-1/2 -translate-y-1/2 w-[min(92vw,540px)] aspect-square rounded-full pointer-events-none z-10"
             style={{
               background:
                 'radial-gradient(circle, rgba(255,255,255,0.96) 0%, rgba(254,249,195,0.85) 38%, rgba(253,230,138,0.28) 62%, rgba(253,230,138,0) 76%)',
@@ -109,7 +109,7 @@ export default function GachaStageView({ onConfirmFood }: GachaStageViewProps) {
 
           {/* 扭蛋机本体（粗黑描边 + 鲜艳纯色，从柔焦背景中跳脱而出） */}
           <div
-            className={`relative z-20 -mb-7 drop-shadow-[0_14px_24px_rgba(59,35,20,0.16)] ${
+            className={`relative z-20 -mb-5 sm:-mb-7 drop-shadow-[0_14px_24px_rgba(59,35,20,0.16)] ${
               phase === 'rolling' ? 'gacha-spinning gacha-machine-shaking' : ''
             }`}
           >
@@ -123,7 +123,7 @@ export default function GachaStageView({ onConfirmFood }: GachaStageViewProps) {
           </div>
 
           {/* 扭蛋机两侧吧台桌面散落物（美食点心盘 + 裂开彩壳 + 游戏币，均使用前景清晰描边） */}
-          <div className="relative z-20 w-[640px] max-w-[96vw] pointer-events-none">
+          <div className="relative z-20 w-[min(94vw,640px)] pointer-events-none">
             <svg
               viewBox="0 0 640 78"
               fill="none"
@@ -307,7 +307,7 @@ export default function GachaStageView({ onConfirmFood }: GachaStageViewProps) {
           </div>
 
           {/* 镶嵌在通铺木吧台正前方的操作大按钮 */}
-          <div className="-mt-4 flex justify-center relative z-30">
+          <div className="-mt-2.5 sm:-mt-4 flex justify-center relative z-30">
             <button
               type="button"
               disabled={
@@ -316,7 +316,7 @@ export default function GachaStageView({ onConfirmFood }: GachaStageViewProps) {
                 phase === 'popping'
               }
               onClick={() => startGachaSequence()}
-              className="sketch-btn bg-[#fde047] hover:bg-[#facc15] px-11 py-3.5 text-xl flex items-center gap-2.5 disabled:opacity-60"
+              className="sketch-btn bg-[#fde047] hover:bg-[#facc15] px-8 sm:px-11 py-3 sm:py-3.5 text-lg sm:text-xl flex items-center gap-2 sm:gap-2.5 disabled:opacity-60"
             >
               <span>🎲</span>
               <span>
@@ -428,18 +428,18 @@ export default function GachaStageView({ onConfirmFood }: GachaStageViewProps) {
       {phase === 'revealed' && pickedFood && (
         <div
           onClick={() => setPhase('idle')}
-          className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/20"
+          className="fixed inset-0 z-40 flex items-center justify-center p-4 sm:p-6 bg-black/20 overflow-y-auto"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="sketch-box w-[400px] max-w-[90vw] p-6 bg-[#fffdf9] flex flex-col gap-4 animate-pop-in relative"
+            className="sketch-box my-auto w-[400px] max-w-[90vw] p-4 sm:p-6 bg-[#fffdf9] flex flex-col gap-3.5 sm:gap-4 animate-pop-in relative"
           >
             {/* 右上角贴纸风关闭按钮（置于卡片外缘，不遮挡美食插画一角） */}
             <button
               type="button"
               onClick={() => setPhase('idle')}
               title="关闭"
-              className="absolute -top-3.5 -right-3.5 z-10 w-9 h-9 rounded-full border-[3px] border-[#3b2314] shadow-[2px_2px_0px_#3b2314] bg-[#fff8eb] hover:bg-[#fde68a] font-black text-sm flex items-center justify-center cursor-pointer transition-colors"
+              className="absolute -top-3 -right-3 sm:-top-3.5 sm:-right-3.5 z-10 w-8 h-8 sm:w-9 sm:h-9 rounded-full border-[3px] border-[#3b2314] shadow-[2px_2px_0px_#3b2314] bg-[#fff8eb] hover:bg-[#fde68a] font-black text-sm flex items-center justify-center cursor-pointer transition-colors"
             >
               ✕
             </button>
@@ -461,21 +461,21 @@ export default function GachaStageView({ onConfirmFood }: GachaStageViewProps) {
             </div>
 
             {/* 食物名称与一句诱人描述 */}
-            <div className="text-center px-2">
-              <h2 className="text-3xl font-black text-[#3b2314] mb-2">
+            <div className="text-center px-1 sm:px-2">
+              <h2 className="text-2xl sm:text-3xl font-black text-[#3b2314] mb-1.5 sm:mb-2">
                 {pickedFood.name}
               </h2>
-              <p className="text-[15px] text-[#6e4730] font-semibold leading-relaxed">
+              <p className="text-[14px] sm:text-[15px] text-[#6e4730] font-semibold leading-relaxed">
                 “{pickedFood.visual.description}”
               </p>
             </div>
 
             {/* 底部双按钮 */}
-            <div className="flex gap-3 mt-1">
+            <div className="flex gap-2.5 sm:gap-3 mt-0.5 sm:mt-1">
               <button
                 type="button"
                 onClick={() => onConfirmFood?.(pickedFood)}
-                className="sketch-btn flex-1 bg-[#fde047] hover:bg-[#facc15] py-3 px-4 text-base flex items-center justify-center gap-1.5"
+                className="sketch-btn flex-1 bg-[#fde047] hover:bg-[#facc15] py-2.5 sm:py-3 px-3 sm:px-4 text-[15px] sm:text-base flex items-center justify-center gap-1.5 whitespace-nowrap"
               >
                 <span>🔨</span>
                 <span>就吃这个！</span>
@@ -484,7 +484,7 @@ export default function GachaStageView({ onConfirmFood }: GachaStageViewProps) {
               <button
                 type="button"
                 onClick={handleExcludeAndReroll}
-                className="sketch-btn bg-white hover:bg-[#fff8eb] py-3 px-5 text-base flex items-center justify-center gap-1.5"
+                className="sketch-btn bg-white hover:bg-[#fff8eb] py-2.5 sm:py-3 px-4 sm:px-5 text-[15px] sm:text-base flex items-center justify-center gap-1.5 whitespace-nowrap"
               >
                 <span>🔄</span>
                 <span>换一个</span>

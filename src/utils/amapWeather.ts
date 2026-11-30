@@ -5,16 +5,100 @@ export interface GeoCoords {
   lat: number;
 }
 
+export type CoordsSource = 'gps' | 'ip' | 'manual' | 'none';
+
 export interface EnvironmentContextData {
   city: string;
   adcode: string;
-  coords: GeoCoords | null; // 精确或城市中心经纬度，供后续高德周边餐厅检索计算距离使用
+  coords: GeoCoords | null; // 精确或城市中心经纬度（GCJ-02），供高德周边餐厅检索计算距离使用
+  coordsSource?: CoordsSource;
   weather: string;
   temperature: number;
   tempTag: Temperature; // 食物温度加权倾向
   mealTime: MealTime;
   mealTimeLabel: string;
   isLiveApi: boolean;
+}
+
+/**
+ * 判断坐标是否位于中国境内（用于决定是否需要 WGS-84 → GCJ-02 偏移校正）
+ */
+function isOutOfChina(lng: number, lat: number): boolean {
+  return lng < 72.004 || lng > 137.8347 || lat < 0.8293 || lat > 55.8271;
+}
+
+function transformLat(x: number, y: number): number {
+  let ret =
+    -100.0 +
+    2.0 * x +
+    3.0 * y +
+    0.2 * y * y +
+    0.1 * x * y +
+    0.2 * Math.sqrt(Math.abs(x));
+  ret +=
+    ((20.0 * Math.sin(6.0 * x * Math.PI) +
+      20.0 * Math.sin(2.0 * x * Math.PI)) *
+      2.0) /
+    3.0;
+  ret +=
+    ((20.0 * Math.sin(y * Math.PI) + 40.0 * Math.sin((y / 3.0) * Math.PI)) *
+      2.0) /
+    3.0;
+  ret +=
+    ((160.0 * Math.sin((y / 12.0) * Math.PI) +
+      320 * Math.sin((y * Math.PI) / 30.0)) *
+      2.0) /
+    3.0;
+  return ret;
+}
+
+function transformLng(x: number, y: number): number {
+  let ret =
+    300.0 +
+    x +
+    2.0 * y +
+    0.1 * x * x +
+    0.1 * x * y +
+    0.1 * Math.sqrt(Math.abs(x));
+  ret +=
+    ((20.0 * Math.sin(6.0 * x * Math.PI) +
+      20.0 * Math.sin(2.0 * x * Math.PI)) *
+      2.0) /
+    3.0;
+  ret +=
+    ((20.0 * Math.sin(x * Math.PI) + 40.0 * Math.sin((x / 3.0) * Math.PI)) *
+      2.0) /
+    3.0;
+  ret +=
+    ((150.0 * Math.sin((x / 12.0) * Math.PI) +
+      300.0 * Math.sin((x / 30.0) * Math.PI)) *
+      2.0) /
+    3.0;
+  return ret;
+}
+
+/**
+ * 将浏览器原生 GPS (WGS-84) 经纬度转换为高德火星坐标系 (GCJ-02)，
+ * 避免周边餐厅搜索距离产生数百米偏移
+ */
+export function wgs84ToGcj02(lng: number, lat: number): GeoCoords {
+  if (isOutOfChina(lng, lat)) {
+    return { lng: Number(lng.toFixed(6)), lat: Number(lat.toFixed(6)) };
+  }
+  const a = 6378245.0;
+  const ee = 0.006693421622965943;
+  let dLat = transformLat(lng - 105.0, lat - 35.0);
+  let dLng = transformLng(lng - 105.0, lat - 35.0);
+  const radLat = (lat / 180.0) * Math.PI;
+  let magic = Math.sin(radLat);
+  magic = 1 - ee * magic * magic;
+  const sqrtMagic = Math.sqrt(magic);
+  dLat = (dLat * 180.0) / (((a * (1 - ee)) / (magic * sqrtMagic)) * Math.PI);
+  dLng = (dLng * 180.0) / ((a / sqrtMagic) * Math.cos(radLat) * Math.PI);
+  return {
+    lng: Number((lng + dLng).toFixed(6)),
+    lat: Number((lat + dLat).toFixed(6)),
+  };
 }
 
 /**
@@ -62,9 +146,9 @@ export function getWeatherEmoji(weather: string): string {
 }
 
 /**
- * 尝试通过浏览器 Geolocation API 获取精确经纬度（超时时间 4 秒）
+ * 尝试通过浏览器 Geolocation API 获取精确经纬度（超时时间 4 秒），自动校正为高德 GCJ-02 坐标
  */
-function getBrowserCoordinates(): Promise<GeoCoords | null> {
+export function getBrowserCoordinates(): Promise<GeoCoords | null> {
   return new Promise((resolve) => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       resolve(null);
@@ -73,10 +157,7 @@ function getBrowserCoordinates(): Promise<GeoCoords | null> {
 
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        resolve({
-          lng: Number(pos.coords.longitude.toFixed(6)),
-          lat: Number(pos.coords.latitude.toFixed(6)),
-        });
+        resolve(wgs84ToGcj02(pos.coords.longitude, pos.coords.latitude));
       },
       () => {
         // 用户拒绝授权或定位失败时返回 null，交由高德 IP 定位兜底
@@ -123,6 +204,7 @@ export async function fetchEnvironmentContext(): Promise<EnvironmentContextData>
       city: '待配置Key',
       adcode: '110000',
       coords: null,
+      coordsSource: 'none',
       weather: '晴',
       temperature: fallbackTemp,
       tempTag: getTempPreference(fallbackTemp),
@@ -135,12 +217,14 @@ export async function fetchEnvironmentContext(): Promise<EnvironmentContextData>
   let resolvedCity = '';
   let resolvedAdcode = '';
   let resolvedCoords: GeoCoords | null = null;
+  let coordsSource: CoordsSource = 'none';
 
   try {
     // 第一优先级：浏览器精准经纬度 + 高德逆地理编码
     const gpsCoords = await getBrowserCoordinates();
     if (gpsCoords) {
       resolvedCoords = gpsCoords;
+      coordsSource = 'gps';
       const regeoUrl = `https://restapi.amap.com/v3/geocode/regeo?key=${encodeURIComponent(
         apiKey
       )}&location=${gpsCoords.lng},${gpsCoords.lat}&extensions=base`;
@@ -191,6 +275,9 @@ export async function fetchEnvironmentContext(): Promise<EnvironmentContextData>
 
       if (!resolvedCoords) {
         resolvedCoords = parseRectangleCenter(ipData.rectangle);
+        if (resolvedCoords) {
+          coordsSource = 'ip';
+        }
       }
     }
 
@@ -218,6 +305,7 @@ export async function fetchEnvironmentContext(): Promise<EnvironmentContextData>
         city: resolvedCity || live.city || '本地',
         adcode: resolvedAdcode,
         coords: resolvedCoords,
+        coordsSource,
         weather: live.weather || '晴',
         temperature,
         tempTag: getTempPreference(temperature),
@@ -234,6 +322,7 @@ export async function fetchEnvironmentContext(): Promise<EnvironmentContextData>
     city: resolvedCity || '定位失败',
     adcode: resolvedAdcode || '110000',
     coords: resolvedCoords,
+    coordsSource,
     weather: '晴',
     temperature: 20,
     tempTag: 'hot',

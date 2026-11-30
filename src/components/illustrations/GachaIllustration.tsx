@@ -7,6 +7,7 @@ interface GachaIllustrationProps {
   interactiveKnob?: boolean;
   size?: 'normal' | 'large';
   showHalo?: boolean;
+  className?: string;
 }
 
 interface BallConfig {
@@ -278,11 +279,13 @@ export default function GachaIllustration({
   interactiveKnob = false,
   size = 'normal',
   showHalo = true,
+  className,
 }: GachaIllustrationProps) {
   const sizeClass =
-    size === 'large'
-      ? 'w-[385px] h-[372px] md:w-[480px] md:h-[462px]'
-      : 'w-[310px] h-[300px] md:w-[365px] md:h-[350px]';
+    className ??
+    (size === 'large'
+      ? 'w-[min(78vw,460px,56dvh)] aspect-[280/270] h-auto'
+      : 'w-[126px] sm:w-[168px] md:w-[min(320px,34vw,38dvh)] aspect-[280/270] h-auto');
 
   return (
     <svg

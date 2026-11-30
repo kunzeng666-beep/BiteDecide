@@ -1,100 +1,154 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { FoodItem } from '../types/food';
+import type { ActiveLocation } from '../types/restaurant';
 import type { EnvironmentContextData } from '../utils/amapWeather';
 import TopHud from './TopHud';
 import ChefStageView from './chef/ChefStageView';
 import GachaStageView from './gacha/GachaStageView';
+import HomeAboutFooter from './home/HomeAboutFooter';
 import ChefIllustration from './illustrations/ChefIllustration';
 import GachaIllustration from './illustrations/GachaIllustration';
+import HammerSlamOverlay from './restaurant/HammerSlamOverlay';
+import RestaurantStageView from './restaurant/RestaurantStageView';
 
 export type StageMode = 'overview' | 'chef' | 'gacha';
 
 export default function HomeSplitStage() {
   const [mode, setMode] = useState<StageMode>('overview');
+  const [scrolledPastHero, setScrolledPastHero] = useState(false);
   const [envContext, setEnvContext] = useState<EnvironmentContextData | null>(
     null
   );
+  const [hammerFood, setHammerFood] = useState<FoodItem | null>(null);
   const [confirmedFood, setConfirmedFood] = useState<FoodItem | null>(null);
+  const [savedLocation, setSavedLocation] = useState<ActiveLocation | null>(
+    null
+  );
+
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
   const handleEnvLoaded = useCallback((env: EnvironmentContextData) => {
     setEnvContext(env);
   }, []);
 
+  const handleConfirmFood = useCallback((food: FoodItem) => {
+    // 先播放「一锤定食」木槌砸下过渡动效，落槌瞬间自动挂载附近好店页并提前发起搜索
+    setHammerFood(food);
+  }, []);
+
+  const enterStageMode = (target: 'chef' | 'gacha') => {
+    setScrolledPastHero(false);
+    scrollContainerRef.current?.scrollTo({ top: 0 });
+    setMode(target);
+  };
+
   const handleBackToOverview = () => {
+    setHammerFood(null);
     setConfirmedFood(null);
+    setScrolledPastHero(false);
+    scrollContainerRef.current?.scrollTo({ top: 0 });
     setMode('overview');
   };
 
-  return (
-    <div className="relative w-screen h-screen overflow-hidden select-none text-[#3b2314]">
-      {/* 1. 顶部 HUD（仅在首页分屏态显示，进入子模式自动上移隐藏） */}
-      <TopHud visible={mode === 'overview'} onEnvLoaded={handleEnvLoaded} />
+  const handleScrollToTop = () => {
+    scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
-      {/* 2. 左上角“返回首页”按钮（仅在进入小厨师或扭蛋机后显示） */}
+  const handleContainerScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    if (mode !== 'overview') return;
+    const isScrolled = e.currentTarget.scrollTop > 100;
+    if (isScrolled !== scrolledPastHero) {
+      setScrolledPastHero(isScrolled);
+    }
+  };
+
+  return (
+    <div
+      ref={scrollContainerRef}
+      onScroll={handleContainerScroll}
+      className={`relative w-full h-[100dvh] select-none text-[#3b2314] ${
+        mode === 'overview'
+          ? 'overflow-y-auto overflow-x-hidden'
+          : 'overflow-hidden'
+      }`}
+    >
+      {/* 1. 顶部 HUD（仅在首页首屏顶部显示，下滑阅读下方内容或进入子模式时自动上移隐藏） */}
+      <TopHud
+        visible={mode === 'overview' && !scrolledPastHero}
+        onEnvLoaded={handleEnvLoaded}
+      />
+
+      {/* 2. 左上角“返回首页”按钮（仅在进入小厨师或扭蛋机且未展开附近好店页时显示） */}
       <button
         type="button"
         onClick={handleBackToOverview}
-        className={`sketch-btn fixed top-6 left-7 z-50 px-5 py-2.5 text-[15px] inline-flex items-center gap-2 bg-[#fffbeb] transition-all duration-300 ${
-          mode !== 'overview'
-            ? 'opacity-100 translate-x-0 pointer-events-auto'
-            : 'opacity-0 -translate-x-4 pointer-events-none'
+        className={`sketch-btn fixed top-3 left-3 sm:top-5 sm:left-6 z-40 px-3.5 py-2 sm:px-5 sm:py-2.5 text-[13px] sm:text-[15px] inline-flex items-center gap-1.5 sm:gap-2 bg-[#fffbeb] transition-all duration-300 ${
+          mode !== 'overview' && !confirmedFood
+            ? 'opacity-100 translate-x-0 visible pointer-events-auto'
+            : 'opacity-0 -translate-x-4 invisible pointer-events-none'
         }`}
       >
         <span>←</span>
         <span>返回首页</span>
       </button>
 
-      {/* 3. 左右一分为二主舞台 */}
-      <main className="w-screen h-screen flex relative">
-        {/* ==================== 左半屏：小厨师（美食主理人） ==================== */}
+      {/* 3. 首屏主舞台：宽屏左右一分为二，窄屏/移动端上下一分为二（首屏保持 100% 纯粹视觉） */}
+      <main
+        className={`w-full flex relative shrink-0 ${
+          mode === 'overview'
+            ? 'min-h-[100dvh] md:h-[100dvh] flex-col md:flex-row'
+            : 'h-full flex-row overflow-hidden'
+        }`}
+      >
+        {/* ==================== 左半屏 / 移动端上半屏：小厨师（美食主理人） ==================== */}
         <section
           onClick={() => {
-            if (mode === 'overview') setMode('chef');
+            if (mode === 'overview') enterStageMode('chef');
           }}
-          className={`group h-full relative overflow-hidden flex flex-col items-center justify-center pane-left-bg transition-[flex,background-color,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`group relative overflow-hidden flex flex-col items-center justify-center pane-left-bg transition-[flex,background-color,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             mode === 'overview'
-              ? 'flex-1 hover:flex-[1.45] cursor-pointer border-r-4 border-[#3b2314]'
+              ? 'flex-1 min-h-[260px] md:min-h-0 md:h-full md:hover:flex-[1.45] cursor-pointer border-b-4 md:border-b-0 md:border-r-4 border-[#3b2314] pt-[92px] sm:pt-[110px] md:pt-0'
               : mode === 'chef'
-                ? 'flex-1 cursor-default border-r-0'
-                : 'flex-0 opacity-0 pointer-events-none border-r-0'
+                ? 'flex-1 h-full cursor-default border-0'
+                : 'flex-0 w-0 h-0 md:h-full opacity-0 pointer-events-none border-0'
           }`}
         >
           {/* 背景底层海报超大水印 */}
-          <div className="absolute inset-0 pointer-events-none overflow-hidden flex flex-col justify-end p-8">
-            <div className="text-[110px] xl:text-[145px] font-black leading-none tracking-tighter text-[#f59e0b]/12 select-none -mb-6 -ml-4">
+          <div className="absolute inset-0 pointer-events-none overflow-hidden flex flex-col justify-end p-4 md:p-8">
+            <div className="text-[64px] sm:text-[88px] md:text-[105px] xl:text-[145px] font-black leading-none tracking-tighter text-[#f59e0b]/12 select-none -mb-3 md:-mb-6 -ml-2 md:-ml-4">
               KITCHEN
             </div>
           </div>
 
           {mode === 'overview' ? (
-            /* 首页分屏态下的小厨师与引导卡片 */
-            <div className="relative z-10 flex flex-col items-center justify-center p-6 mt-8">
-              <div className="relative flex flex-col items-center text-center shrink-0 transition-transform duration-400 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-translate-y-2 group-hover:scale-[1.03]">
-                {/* 环绕小厨师的纯美食图案贴纸（无文字，仅在首页分屏态展示） */}
-                <div className="sketch-sticker sticker-float-a hidden sm:flex items-center justify-center w-14 h-14 rounded-2xl -rotate-6 absolute -top-2 -left-8 xl:-left-12 bg-[#fffbeb] text-3xl z-20 group-hover:-translate-x-2 transition-transform">
+            /* 首页分屏态下的小厨师与引导卡片：移动端横排紧凑不滚屏，中宽屏竖排大插画 */
+            <div className="relative z-10 w-full flex items-center justify-center px-4 py-3 md:p-6 md:mt-14 lg:mt-10">
+              <div className="relative w-full max-w-[460px] md:max-w-[360px] flex flex-row md:flex-col items-center justify-center gap-3 sm:gap-5 md:gap-0 text-left md:text-center shrink-0 transition-transform duration-400 ease-[cubic-bezier(0.34,1.56,0.64,1)] md:group-hover:-translate-y-2 md:group-hover:scale-[1.03]">
+                {/* 环绕小厨师的纯美食图案贴纸（仅在宽屏空间充裕时展示） */}
+                <div className="sketch-sticker sticker-float-a hidden lg:flex items-center justify-center w-13 h-13 xl:w-14 xl:h-14 rounded-2xl -rotate-6 absolute -top-2 -left-6 xl:-left-12 bg-[#fffbeb] text-2xl xl:text-3xl z-20 group-hover:-translate-x-2 transition-transform">
                   🍜
                 </div>
-                <div className="sketch-sticker sticker-float-b hidden sm:flex items-center justify-center w-14 h-14 rounded-2xl rotate-6 absolute top-1 -right-8 xl:-right-12 bg-[#fde68a] text-3xl z-20 group-hover:translate-x-2 transition-transform">
+                <div className="sketch-sticker sticker-float-b hidden lg:flex items-center justify-center w-13 h-13 xl:w-14 xl:h-14 rounded-2xl rotate-6 absolute top-1 -right-6 xl:-right-12 bg-[#fde68a] text-2xl xl:text-3xl z-20 group-hover:translate-x-2 transition-transform">
                   🍛
                 </div>
-                <div className="sketch-sticker sticker-float-b hidden md:flex items-center justify-center w-13 h-13 rounded-2xl rotate-6 absolute bottom-38 -left-9 xl:-left-14 bg-white text-2xl z-20 group-hover:-translate-x-2 transition-transform">
+                <div className="sketch-sticker sticker-float-b hidden xl:flex items-center justify-center w-13 h-13 rounded-2xl rotate-6 absolute bottom-38 -left-12 bg-white text-2xl z-20 group-hover:-translate-x-2 transition-transform">
                   🍲
                 </div>
-                <div className="sketch-sticker sticker-float-a hidden md:flex items-center justify-center w-13 h-13 rounded-2xl -rotate-6 absolute bottom-40 -right-8 xl:-right-12 bg-white text-2xl z-20 group-hover:translate-x-2 transition-transform">
+                <div className="sketch-sticker sticker-float-a hidden xl:flex items-center justify-center w-13 h-13 rounded-2xl -rotate-6 absolute bottom-40 -right-12 bg-white text-2xl z-20 group-hover:translate-x-2 transition-transform">
                   🥟
                 </div>
 
                 <ChefIllustration />
 
-                <div className="sketch-box mt-2 max-w-[340px] px-6 py-4 text-center">
-                  <div className="text-[22px] font-black mb-1.5 flex items-center justify-center gap-2">
+                <div className="sketch-box md:mt-2 flex-1 md:flex-initial md:w-full max-w-[340px] px-4 py-3 sm:px-5 sm:py-3.5 md:px-6 md:py-4 text-left md:text-center">
+                  <div className="text-[18px] sm:text-[20px] md:text-[22px] font-black mb-1 md:mb-1.5 flex items-center md:justify-center gap-1.5 md:gap-2">
                     <span>👨‍🍳</span>
                     <span>美食主理人</span>
                   </div>
-                  <p className="text-[14px] text-[#6e4730] font-semibold leading-relaxed mb-3.5">
+                  <p className="text-[12.5px] sm:text-[13.5px] md:text-[14px] text-[#6e4730] font-semibold leading-relaxed mb-2.5 md:mb-3.5">
                     心里大概有谱，但还差点灵感？跟大厨聊两句，端出最懂你的那道菜。
                   </p>
-                  <div className="inline-flex items-center gap-1.5 px-5 py-1.5 rounded-full text-[13.5px] font-extrabold bg-[#fde68a] border-[2.5px] border-[#3b2314] shadow-[2px_2px_0px_#3b2314] group-hover:scale-105 transition-transform">
+                  <div className="inline-flex items-center gap-1.5 px-4 md:px-5 py-1 md:py-1.5 rounded-full text-[12.5px] md:text-[13.5px] font-extrabold bg-[#fde68a] border-[2.5px] border-[#3b2314] shadow-[2px_2px_0px_#3b2314] group-hover:scale-105 transition-transform">
                     <span>找大厨聊聊</span>
                     <span>→</span>
                   </div>
@@ -106,62 +160,60 @@ export default function HomeSplitStage() {
             <div className="relative z-10 w-full h-full flex items-center justify-center">
               <ChefStageView
                 envContext={envContext}
-                onConfirmFood={(food) => {
-                  setConfirmedFood(food);
-                }}
+                onConfirmFood={handleConfirmFood}
               />
             </div>
           ) : null}
         </section>
 
-        {/* ==================== 右半屏：美食扭蛋机（随机盲盒） ==================== */}
+        {/* ==================== 右半屏 / 移动端下半屏：美食扭蛋机（随机盲盒） ==================== */}
         <section
           onClick={() => {
-            if (mode === 'overview') setMode('gacha');
+            if (mode === 'overview') enterStageMode('gacha');
           }}
-          className={`group h-full relative overflow-hidden flex flex-col items-center justify-center pane-right-bg transition-[flex,background-color,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`group relative overflow-hidden flex flex-col items-center justify-center pane-right-bg transition-[flex,background-color,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             mode === 'overview'
-              ? 'flex-1 hover:flex-[1.45] cursor-pointer'
+              ? 'flex-1 min-h-[230px] md:min-h-0 md:h-full md:hover:flex-[1.45] cursor-pointer'
               : mode === 'gacha'
-                ? 'flex-1 cursor-default'
-                : 'flex-0 opacity-0 pointer-events-none'
+                ? 'flex-1 h-full cursor-default'
+                : 'flex-0 w-0 h-0 md:h-full opacity-0 pointer-events-none'
           }`}
         >
           {/* 背景底层海报超大水印 */}
-          <div className="absolute inset-0 pointer-events-none overflow-hidden flex flex-col justify-end items-end p-8">
-            <div className="text-[110px] xl:text-[145px] font-black leading-none tracking-tighter text-[#ef5b44]/12 select-none -mb-6 -mr-4">
+          <div className="absolute inset-0 pointer-events-none overflow-hidden flex flex-col justify-end items-end p-4 md:p-8">
+            <div className="text-[64px] sm:text-[88px] md:text-[105px] xl:text-[145px] font-black leading-none tracking-tighter text-[#ef5b44]/12 select-none -mb-3 md:-mb-6 -mr-2 md:-mr-4">
               CAPSULE
             </div>
           </div>
 
           {mode === 'overview' ? (
             /* 首页分屏态下的扭蛋机与引导卡片 */
-            <div className="relative z-10 flex flex-col items-center justify-center p-6 mt-8">
-              <div className="relative flex flex-col items-center text-center shrink-0 transition-transform duration-400 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-translate-y-2 group-hover:scale-[1.03]">
-                <div className="sketch-sticker sticker-float-b hidden sm:flex items-center justify-center w-14 h-14 rounded-2xl -rotate-6 absolute -top-2 -left-8 xl:-left-12 bg-[#fed7aa] text-3xl z-20 group-hover:-translate-x-2 transition-transform">
+            <div className="relative z-10 w-full flex items-center justify-center px-4 py-3 md:p-6 md:mt-14 lg:mt-10">
+              <div className="relative w-full max-w-[460px] md:max-w-[360px] flex flex-row md:flex-col items-center justify-center gap-3 sm:gap-5 md:gap-0 text-left md:text-center shrink-0 transition-transform duration-400 ease-[cubic-bezier(0.34,1.56,0.64,1)] md:group-hover:-translate-y-2 md:group-hover:scale-[1.03]">
+                <div className="sketch-sticker sticker-float-b hidden lg:flex items-center justify-center w-13 h-13 xl:w-14 xl:h-14 rounded-2xl -rotate-6 absolute -top-2 -left-6 xl:-left-12 bg-[#fed7aa] text-2xl xl:text-3xl z-20 group-hover:-translate-x-2 transition-transform">
                   🍗
                 </div>
-                <div className="sketch-sticker sticker-float-a hidden sm:flex items-center justify-center w-14 h-14 rounded-2xl rotate-6 absolute top-1 -right-8 xl:-right-12 bg-[#fffbeb] text-3xl z-20 group-hover:translate-x-2 transition-transform">
+                <div className="sketch-sticker sticker-float-a hidden lg:flex items-center justify-center w-13 h-13 xl:w-14 xl:h-14 rounded-2xl rotate-6 absolute top-1 -right-6 xl:-right-12 bg-[#fffbeb] text-2xl xl:text-3xl z-20 group-hover:translate-x-2 transition-transform">
                   🍔
                 </div>
-                <div className="sketch-sticker sticker-float-a hidden md:flex items-center justify-center w-13 h-13 rounded-2xl rotate-6 absolute bottom-40 -left-8 xl:-left-12 bg-white text-2xl z-20 group-hover:-translate-x-2 transition-transform">
+                <div className="sketch-sticker sticker-float-a hidden xl:flex items-center justify-center w-13 h-13 rounded-2xl rotate-6 absolute bottom-40 -left-12 bg-white text-2xl z-20 group-hover:-translate-x-2 transition-transform">
                   🍢
                 </div>
-                <div className="sketch-sticker sticker-float-b hidden md:flex items-center justify-center w-13 h-13 rounded-2xl -rotate-6 absolute bottom-38 -right-9 xl:-right-14 bg-white text-2xl z-20 group-hover:translate-x-2 transition-transform">
+                <div className="sketch-sticker sticker-float-b hidden xl:flex items-center justify-center w-13 h-13 rounded-2xl -rotate-6 absolute bottom-38 -right-12 bg-white text-2xl z-20 group-hover:translate-x-2 transition-transform">
                   🍱
                 </div>
 
                 <GachaIllustration knobAngle={0} />
 
-                <div className="sketch-box mt-2 max-w-[340px] px-6 py-4 text-center">
-                  <div className="text-[22px] font-black mb-1.5 flex items-center justify-center gap-2">
+                <div className="sketch-box md:mt-2 flex-1 md:flex-initial md:w-full max-w-[340px] px-4 py-3 sm:px-5 sm:py-3.5 md:px-6 md:py-4 text-left md:text-center">
+                  <div className="text-[18px] sm:text-[20px] md:text-[22px] font-black mb-1 md:mb-1.5 flex items-center md:justify-center gap-1.5 md:gap-2">
                     <span>🎲</span>
                     <span>美食扭蛋机</span>
                   </div>
-                  <p className="text-[14px] text-[#6e4730] font-semibold leading-relaxed mb-3.5">
+                  <p className="text-[12.5px] sm:text-[13.5px] md:text-[14px] text-[#6e4730] font-semibold leading-relaxed mb-2.5 md:mb-3.5">
                     脑子已经罢工？干脆别想了，拧一下交给老天爷安排！
                   </p>
-                  <div className="inline-flex items-center gap-1.5 px-5 py-1.5 rounded-full text-[13.5px] font-extrabold bg-[#fed7aa] border-[2.5px] border-[#3b2314] shadow-[2px_2px_0px_#3b2314] group-hover:scale-105 transition-transform">
+                  <div className="inline-flex items-center gap-1.5 px-4 md:px-5 py-1 md:py-1.5 rounded-full text-[12.5px] md:text-[13.5px] font-extrabold bg-[#fed7aa] border-[2.5px] border-[#3b2314] shadow-[2px_2px_0px_#3b2314] group-hover:scale-105 transition-transform">
                     <span>拧一颗试试</span>
                     <span>→</span>
                   </div>
@@ -171,45 +223,45 @@ export default function HomeSplitStage() {
           ) : mode === 'gacha' ? (
             /* 进入扭蛋机全屏态：沉浸式居中扭蛋舞台 + 完整三段式破壳动效 */
             <div className="relative z-10 w-full h-full flex items-center justify-center">
-              <GachaStageView
-                onConfirmFood={(food) => {
-                  setConfirmedFood(food);
-                }}
-              />
+              <GachaStageView onConfirmFood={handleConfirmFood} />
             </div>
           ) : null}
         </section>
       </main>
 
-      {/* ==================== 临时决定确认弹窗（后续将对接高德周边餐厅列表组件） ==================== */}
+      {/* ==================== 首页首屏下方：品牌宣言 + 亮点卡片 + 开发者页脚 ==================== */}
+      {mode === 'overview' && (
+        <HomeAboutFooter
+          onEnterChef={() => enterStageMode('chef')}
+          onEnterGacha={() => enterStageMode('gacha')}
+          onScrollTop={handleScrollToTop}
+        />
+      )}
+
+      {/* ==================== 模式 3：一锤定食直达「附近好店」推荐全屏舞台 ==================== */}
       {confirmedFood && (
-        <div
-          onClick={() => setConfirmedFood(null)}
-          className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="sketch-box max-w-md w-full p-7 text-center bg-[#fffbeb] animate-pop-in"
-          >
-            <div className="text-4xl mb-2">🔨</div>
-            <h3 className="text-2xl font-black mb-2">
-              一锤定食：{confirmedFood.name}！
-            </h3>
-            <p className="text-sm text-[#6e4730] font-semibold mb-5">
-              已锁定今日目标美味！待我们完成「周边餐厅检索模块」后，这里将直接为你列出附近评分最高、距离最近的【
-              {confirmedFood.name}】好店与导航跳转。
-            </p>
-            <div className="flex justify-center gap-3">
-              <button
-                type="button"
-                onClick={() => setConfirmedFood(null)}
-                className="sketch-btn bg-[#fde68a] px-6 py-2.5 text-sm"
-              >
-                好嘞，继续体验
-              </button>
-            </div>
-          </div>
-        </div>
+        <RestaurantStageView
+          key={`restaurant-${confirmedFood.name}`}
+          food={confirmedFood}
+          envContext={envContext}
+          savedLocation={savedLocation}
+          onLocationChange={setSavedLocation}
+          onBackToStage={() => {
+            setHammerFood(null);
+            setConfirmedFood(null);
+          }}
+          onBackToHome={handleBackToOverview}
+        />
+      )}
+
+      {/* ==================== 「一锤定食」木槌砸下过渡动效层 ==================== */}
+      {hammerFood && (
+        <HammerSlamOverlay
+          key={`hammer-${hammerFood.name}`}
+          food={hammerFood}
+          onImpact={() => setConfirmedFood(hammerFood)}
+          onComplete={() => setHammerFood(null)}
+        />
       )}
     </div>
   );
