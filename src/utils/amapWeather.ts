@@ -1,5 +1,4 @@
 import type { MealTime, Temperature } from '../types/food';
-import { buildAmapApiUrl, isAmapAvailable } from './amapClient';
 
 export interface GeoCoords {
   lng: number;
@@ -196,9 +195,10 @@ function parseRectangleCenter(rectangle: unknown): GeoCoords | null {
  */
 export async function fetchEnvironmentContext(): Promise<EnvironmentContextData> {
   const { mealTime, label: mealTimeLabel } = getCurrentMealTime();
+  const apiKey = (import.meta.env.VITE_AMAP_KEY as string | undefined)?.trim();
 
-  // 本地开发未配置 Key 时的默认展示
-  if (!isAmapAvailable()) {
+  // 未配置 Key 时的默认展示
+  if (!apiKey) {
     const fallbackTemp = 20;
     return {
       city: '待配置Key',
@@ -225,10 +225,9 @@ export async function fetchEnvironmentContext(): Promise<EnvironmentContextData>
     if (gpsCoords) {
       resolvedCoords = gpsCoords;
       coordsSource = 'gps';
-      const regeoUrl = buildAmapApiUrl('v3/geocode/regeo', {
-        location: `${gpsCoords.lng},${gpsCoords.lat}`,
-        extensions: 'base',
-      });
+      const regeoUrl = `https://restapi.amap.com/v3/geocode/regeo?key=${encodeURIComponent(
+        apiKey
+      )}&location=${gpsCoords.lng},${gpsCoords.lat}&extensions=base`;
 
       const regeoRes = await fetch(regeoUrl);
       const regeoData = await regeoRes.json();
@@ -257,7 +256,9 @@ export async function fetchEnvironmentContext(): Promise<EnvironmentContextData>
 
     // 第二优先级（自动降级）：若未拿到精准坐标或逆地理编码失败，使用高德 IP 定位
     if (!resolvedAdcode) {
-      const ipRes = await fetch(buildAmapApiUrl('v3/ip'));
+      const ipRes = await fetch(
+        `https://restapi.amap.com/v3/ip?key=${encodeURIComponent(apiKey)}`
+      );
       const ipData = await ipRes.json();
 
       if (typeof ipData.adcode === 'string' && ipData.adcode.length > 0) {
@@ -290,10 +291,9 @@ export async function fetchEnvironmentContext(): Promise<EnvironmentContextData>
 
     // 3. 根据 adcode 请求高德实况天气 API
     const weatherRes = await fetch(
-      buildAmapApiUrl('v3/weather/weatherInfo', {
-        city: resolvedAdcode,
-        extensions: 'base',
-      })
+      `https://restapi.amap.com/v3/weather/weatherInfo?key=${encodeURIComponent(
+        apiKey
+      )}&city=${encodeURIComponent(resolvedAdcode)}&extensions=base`
     );
     const weatherData = await weatherRes.json();
     const live = weatherData?.lives?.[0];
