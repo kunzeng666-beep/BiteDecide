@@ -7,6 +7,7 @@ import type {
   RestaurantSortMode,
   SearchRadius,
 } from '../types/restaurant';
+import { buildAmapApiUrl, isAmapAvailable } from './amapClient';
 import { getBrowserCoordinates, type GeoCoords } from './amapWeather';
 
 const CATERING_POI_TYPE = '050000';
@@ -64,10 +65,6 @@ const DISH_SUFFIX_FALLBACKS: readonly { suffix: string; keyword: string }[] = [
   { suffix: '面包', keyword: '面包烘焙' },
   { suffix: '饼', keyword: '小吃' },
 ];
-
-function getAmapKey(): string {
-  return (import.meta.env.VITE_AMAP_KEY as string | undefined)?.trim() ?? '';
-}
 
 /** 高德接口在空字段时可能返回 "" 或 []，统一安全转字符串 */
 function asCleanString(val: unknown): string {
@@ -252,25 +249,25 @@ export function getFallbackKeyword(food: FoodItem): string {
 }
 
 async function queryAmapAroundOnce(params: {
-  apiKey: string;
   coords: GeoCoords;
   keyword: string;
   radius: number;
   signal?: AbortSignal;
 }): Promise<{ ok: boolean; items: RestaurantItem[]; error?: string }> {
-  const { apiKey, coords, keyword, radius, signal } = params;
+  const { coords, keyword, radius, signal } = params;
   const locStr = `${coords.lng},${coords.lat}`;
 
   // 优先请求高德 POI 2.0 (v5/place/around)，字段更规范且支持营业时间与高清图
-  const v5Url =
-    `https://restapi.amap.com/v5/place/around?key=${encodeURIComponent(apiKey)}` +
-    `&location=${encodeURIComponent(locStr)}` +
-    `&keywords=${encodeURIComponent(keyword)}` +
-    `&types=${CATERING_POI_TYPE}` +
-    `&radius=${radius}` +
-    `&sortrule=weight` +
-    `&page_size=20&page_num=1` +
-    `&show_fields=business,photos`;
+  const v5Url = buildAmapApiUrl('v5/place/around', {
+    location: locStr,
+    keywords: keyword,
+    types: CATERING_POI_TYPE,
+    radius,
+    sortrule: 'weight',
+    page_size: 20,
+    page_num: 1,
+    show_fields: 'business,photos',
+  });
 
   try {
     const res = await fetch(v5Url, { signal });
@@ -289,15 +286,16 @@ async function queryAmapAroundOnce(params: {
   }
 
   // 自动降级：高德 v3 周边搜索（extensions=all）
-  const v3Url =
-    `https://restapi.amap.com/v3/place/around?key=${encodeURIComponent(apiKey)}` +
-    `&location=${encodeURIComponent(locStr)}` +
-    `&keywords=${encodeURIComponent(keyword)}` +
-    `&types=${CATERING_POI_TYPE}` +
-    `&radius=${radius}` +
-    `&sortrule=weight` +
-    `&offset=20&page=1` +
-    `&extensions=all`;
+  const v3Url = buildAmapApiUrl('v3/place/around', {
+    location: locStr,
+    keywords: keyword,
+    types: CATERING_POI_TYPE,
+    radius,
+    sortrule: 'weight',
+    offset: 20,
+    page: 1,
+    extensions: 'all',
+  });
 
   try {
     const res = await fetch(v3Url, { signal });
@@ -335,22 +333,20 @@ export async function searchNearbyRestaurants(params: {
   signal?: AbortSignal;
 }): Promise<RestaurantSearchResult> {
   const { food, coords, radius, signal } = params;
-  const apiKey = getAmapKey();
 
-  if (!apiKey) {
+  if (!isAmapAvailable()) {
     return {
       items: [],
       usedKeyword: food.name,
       usedFallbackKeyword: false,
       usedRadius: radius,
       expandedRadius: false,
-      error: '尚未配置高德地图 API Key（VITE_AMAP_KEY）',
+      error: '尚未配置高德地图 API Key（AMAP_KEY / VITE_AMAP_KEY）',
     };
   }
 
   // 第 1 轮：精确菜名 + 指定半径
   const primary = await queryAmapAroundOnce({
-    apiKey,
     coords,
     keyword: food.name,
     radius,
@@ -382,7 +378,6 @@ export async function searchNearbyRestaurants(params: {
   const fallbackKeyword = getFallbackKeyword(food);
   if (fallbackKeyword !== food.name) {
     const fallbackRes = await queryAmapAroundOnce({
-      apiKey,
       coords,
       keyword: fallbackKeyword,
       radius,
@@ -402,7 +397,6 @@ export async function searchNearbyRestaurants(params: {
   // 第 3 轮：若用户选的半径小于 5km，则扩大到 5km 再试一次
   if (radius < 5000) {
     const expandedPrimary = await queryAmapAroundOnce({
-      apiKey,
       coords,
       keyword: food.name,
       radius: 5000,
@@ -420,7 +414,6 @@ export async function searchNearbyRestaurants(params: {
 
     if (fallbackKeyword !== food.name) {
       const expandedFallback = await queryAmapAroundOnce({
-        apiKey,
         coords,
         keyword: fallbackKeyword,
         radius: 5000,
@@ -477,16 +470,15 @@ export function sortRestaurants(
 }
 
 async function queryInputTipsOnce(
-  apiKey: string,
   keyword: string,
   city?: string,
   signal?: AbortSignal
 ): Promise<LocationSuggestion[]> {
-  const url =
-    `https://restapi.amap.com/v3/assistant/inputtips?key=${encodeURIComponent(apiKey)}` +
-    `&keywords=${encodeURIComponent(keyword)}` +
-    (city ? `&city=${encodeURIComponent(city)}` : '') +
-    `&datatype=all`;
+  const url = buildAmapApiUrl('v3/assistant/inputtips', {
+    keywords: keyword,
+    city,
+    datatype: 'all',
+  });
 
   const res = await fetch(url, { signal });
   const data = (await res.json()) as Record<string, unknown>;
@@ -516,9 +508,8 @@ export async function fetchLocationSuggestions(
   cityHint?: string,
   signal?: AbortSignal
 ): Promise<LocationSuggestion[]> {
-  const apiKey = getAmapKey();
   const trimmed = query.trim();
-  if (!apiKey || !trimmed) return [];
+  if (!isAmapAvailable() || !trimmed) return [];
 
   const cleanCity = cityHint
     ? cityHint.split('·')[0].replace(/定位失败|待配置Key/g, '').trim()
@@ -526,10 +517,10 @@ export async function fetchLocationSuggestions(
 
   try {
     if (cleanCity) {
-      const localTips = await queryInputTipsOnce(apiKey, trimmed, cleanCity, signal);
+      const localTips = await queryInputTipsOnce(trimmed, cleanCity, signal);
       if (localTips.length > 0) return localTips;
     }
-    return await queryInputTipsOnce(apiKey, trimmed, undefined, signal);
+    return await queryInputTipsOnce(trimmed, undefined, signal);
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') {
       throw err;
@@ -539,14 +530,13 @@ export async function fetchLocationSuggestions(
 }
 
 async function queryGeocodeOnce(
-  apiKey: string,
   address: string,
   city?: string
 ): Promise<GeoCoords | null> {
-  const url =
-    `https://restapi.amap.com/v3/geocode/geo?key=${encodeURIComponent(apiKey)}` +
-    `&address=${encodeURIComponent(address)}` +
-    (city ? `&city=${encodeURIComponent(city)}` : '');
+  const url = buildAmapApiUrl('v3/geocode/geo', {
+    address,
+    city,
+  });
   const res = await fetch(url);
   const data = (await res.json()) as Record<string, unknown>;
   if (
@@ -565,9 +555,8 @@ export async function resolveLocationCoordinates(
   addressQuery: string,
   cityHint?: string
 ): Promise<GeoCoords | null> {
-  const apiKey = getAmapKey();
   const trimmed = addressQuery.trim();
-  if (!apiKey || !trimmed) return null;
+  if (!isAmapAvailable() || !trimmed) return null;
 
   const cleanCity = cityHint
     ? cityHint.split('·')[0].replace(/定位失败|待配置Key/g, '').trim()
@@ -575,21 +564,21 @@ export async function resolveLocationCoordinates(
 
   try {
     if (cleanCity) {
-      const localTips = await queryInputTipsOnce(apiKey, trimmed, cleanCity);
+      const localTips = await queryInputTipsOnce(trimmed, cleanCity);
       const localMatch = localTips.find((t) => t.location !== null);
       if (localMatch?.location) return localMatch.location;
     }
 
-    const globalTips = await queryInputTipsOnce(apiKey, trimmed);
+    const globalTips = await queryInputTipsOnce(trimmed);
     const globalMatch = globalTips.find((t) => t.location !== null);
     if (globalMatch?.location) return globalMatch.location;
 
     if (cleanCity) {
-      const localGeo = await queryGeocodeOnce(apiKey, trimmed, cleanCity);
+      const localGeo = await queryGeocodeOnce(trimmed, cleanCity);
       if (localGeo) return localGeo;
     }
 
-    return await queryGeocodeOnce(apiKey, trimmed);
+    return await queryGeocodeOnce(trimmed);
   } catch {
     return null;
   }
@@ -600,8 +589,7 @@ export async function requestFreshGpsLocation(): Promise<ActiveLocation | null> 
   const coords = await getBrowserCoordinates();
   if (!coords) return null;
 
-  const apiKey = getAmapKey();
-  if (!apiKey) {
+  if (!isAmapAvailable()) {
     return {
       label: '当前定位',
       cityHint: '',
@@ -611,9 +599,10 @@ export async function requestFreshGpsLocation(): Promise<ActiveLocation | null> 
   }
 
   try {
-    const regeoUrl = `https://restapi.amap.com/v3/geocode/regeo?key=${encodeURIComponent(
-      apiKey
-    )}&location=${coords.lng},${coords.lat}&extensions=base`;
+    const regeoUrl = buildAmapApiUrl('v3/geocode/regeo', {
+      location: `${coords.lng},${coords.lat}`,
+      extensions: 'base',
+    });
     const res = await fetch(regeoUrl);
     const data = (await res.json()) as Record<string, unknown>;
     const regeocode = data.regeocode as Record<string, unknown> | undefined;

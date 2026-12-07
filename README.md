@@ -73,7 +73,7 @@ VITE_AMAP_KEY=
 ARK_API_KEY=
 ```
 
-> **上线安全提示**：高德「Web 服务」Key 不支持浏览器域名白名单限制。正式部署到公网环境时，建议通过 Vercel / Cloudflare Pages / EdgeOne 等 Serverless 代理层转发高德请求，避免在前端产物中暴露 Key。
+> **上线安全提示**：高德「Web 服务」Key 不支持浏览器域名白名单限制。本项目已内置 **Cloudflare Pages Functions 安全代理**（`functions/api/amap/[[path]].ts`），生产部署时只需在服务端配置 `AMAP_KEY`（不设置 `VITE_AMAP_KEY`），前端产物中将完全不暴露 Key。
 
 ### 4. 本地开发与构建
 
@@ -91,7 +91,18 @@ npm run preview
 npm run lint
 ```
 
-### 5. 美术资源扩展脚本（可选）
+### 5. Cloudflare Pages 线上部署（推荐免备案 + 自有域名）
+
+1. 登录 [Cloudflare Dashboard](https://dash.cloudflare.com/) → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**，选择本仓库 `BiteDecide`；
+2. 构建配置填写：
+   - **Framework preset**：`Vite`
+   - **Build command**：`npm run build`
+   - **Build output directory**：`dist`
+3. 在 **Settings → Environment variables**（Production）添加服务端加密变量：
+   - `AMAP_KEY` = 你的高德地图「Web 服务」API Key（**注意：不要配置 `VITE_AMAP_KEY`**，确保 Key 仅保留在服务端代理中）；
+4. 在 **Custom domains** 绑定你自己的域名（避免默认 `*.pages.dev` 在国内被阻断），Cloudflare 会自动签发 HTTPS 证书并启用 `public/_headers` 的图片强缓存与 `/api/amap/*` 代理函数。
+
+### 6. 美术资源扩展脚本（可选）
 
 ```bash
 # 批量生成美食库配图（基于 scripts/style-refs/food_style_ref.jpg 风格参考）
@@ -112,8 +123,13 @@ BiteDecide/
 ├── docs/
 │   ├── srs.md                        # 需求规格说明书（FR-00 ~ FR-04 与 v2 规划）
 │   └── user_research/                # 前期用户调研计划与结果分析
+├── functions/
+│   └── api/amap/[[path]].ts          # Cloudflare Pages 高德服务端安全代理函数
 ├── public/
+│   ├── _headers                      # Cloudflare Pages 静态资源强缓存与安全响应头
 │   ├── favicon.svg                   # 站点矢量图标
+│   ├── apple-touch-icon.png          # iOS 主屏 PNG 图标（180×180）
+│   ├── og-cover.jpg                  # 社交分享卡片封面（1200×630）
 │   └── images/
 │       ├── foods/                    # 315 张手绘美食配图
 │       └── questions/                # 48 张问答选项配图
@@ -134,6 +150,7 @@ BiteDecide/
 │   │   └── question.ts               # 4 维度 12 题图文题库
 │   ├── types/                        # 菜品、题库与餐厅数据结构定义
 │   └── utils/
+│       ├── amapClient.ts             # 高德请求路由（线上走 /api/amap 代理，本地兼容直连）
 │       ├── amapWeather.ts            # 时段映射、WGS-84→GCJ-02 纠偏、定位与天气
 │       ├── recommendFood.ts          # 100 分分层加权美食推荐算分引擎
 │       └── amapPlaces.ts             # 高德 POI 周边检索、联想与智能兜底逻辑
