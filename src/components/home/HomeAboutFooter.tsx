@@ -1,10 +1,22 @@
+import { useState } from 'react';
+import { FOOD_ITEMS } from '../../data/foods';
+import type { FoodItem } from '../../types/food';
+import BrandIcon from '../shared/BrandIcon';
+import FoodImagePlaceholder from '../shared/FoodImagePlaceholder';
+
 interface HomeAboutFooterProps {
   onEnterChef: () => void;
   onEnterGacha: () => void;
   onScrollTop: () => void;
 }
 
-const FEATURE_CARDS = [
+const FEATURE_CARDS: readonly {
+  emoji?: string;
+  useBrandIcon?: boolean;
+  badgeBg: string;
+  title: string;
+  body: string;
+}[] = [
   {
     emoji: '🎨',
     badgeBg: 'bg-[#fef3c7]',
@@ -18,30 +30,78 @@ const FEATURE_CARDS = [
     body: '四步轻松图文直觉问答，结合当下用餐时段与阴晴冷暖柔和加权，下雨天偏爱暖胃热汤，天热更懂清爽开胃。',
   },
   {
-    emoji: '🔨',
+    useBrandIcon: true,
     badgeBg: 'bg-[#ecfccb]',
     title: '一锤直达附近好店',
     body: '拍板后直接检索周边评分、距离与人均，支持自由切换商圈与学校，一键导航、查点评或复制店名说走就走。',
   },
+];
+
+const SHOWCASE_TILTS = [
+  '-rotate-2',
+  'rotate-0 sm:-translate-y-2',
+  'rotate-2',
 ] as const;
 
-const SHOWCASE_DISHES = [
-  {
-    name: '日式拉面',
-    image: '/images/foods/ramen.jpg',
-    tilt: '-rotate-2',
-  },
-  {
-    name: '麻辣烫',
-    image: '/images/foods/malatang.jpg',
-    tilt: 'rotate-0 sm:-translate-y-2',
-  },
-  {
-    name: '芝士蛋糕',
-    image: '/images/foods/cheesecake.jpg',
-    tilt: 'rotate-2',
-  },
-] as const;
+/** 从美食库中随机挑选 3 道菜品（优先来自不同大类，提升明信片丰富度） */
+function pickRandomShowcaseDishes(count = 3): FoodItem[] {
+  const pool = [...FOOD_ITEMS];
+  for (let i = pool.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+
+  const picked: FoodItem[] = [];
+  const usedCategories = new Set<string>();
+
+  for (const item of pool) {
+    if (picked.length >= count) break;
+    if (!usedCategories.has(item.category)) {
+      picked.push(item);
+      usedCategories.add(item.category);
+    }
+  }
+
+  if (picked.length < count) {
+    for (const item of pool) {
+      if (picked.length >= count) break;
+      if (!picked.includes(item)) {
+        picked.push(item);
+      }
+    }
+  }
+
+  return picked;
+}
+
+function ShowcaseDishCard({ dish, tilt }: { dish: FoodItem; tilt: string }) {
+  const [imgError, setImgError] = useState(false);
+
+  return (
+    <div
+      className={`sketch-box bg-[#fffdf9] p-1.5 sm:p-2.5 transition-transform duration-300 hover:rotate-0 hover:-translate-y-1 ${tilt}`}
+    >
+      <div className="w-full aspect-video bg-[#fff8eb] rounded-xl border-2 border-[#3b2314] overflow-hidden">
+        {!imgError && dish.visual.image ? (
+          <img
+            src={dish.visual.image}
+            alt={dish.name}
+            loading="lazy"
+            decoding="async"
+            draggable={false}
+            onError={() => setImgError(true)}
+            className="w-full h-full object-cover object-center"
+          />
+        ) : (
+          <FoodImagePlaceholder compact />
+        )}
+      </div>
+      <div className="pt-1.5 sm:pt-2 pb-0.5 text-center text-[12px] sm:text-[13.5px] font-black text-[#3b2314] truncate">
+        {dish.name}
+      </div>
+    </div>
+  );
+}
 
 /**
  * 首页首屏下方的官网延展区：
@@ -54,6 +114,10 @@ export default function HomeAboutFooter({
   onEnterGacha,
   onScrollTop,
 }: HomeAboutFooterProps) {
+  const [showcaseDishes] = useState<FoodItem[]>(() =>
+    pickRandomShowcaseDishes(3)
+  );
+
   return (
     <div
       className="relative w-full border-t-4 border-[#3b2314] text-[#3b2314] select-text"
@@ -90,27 +154,14 @@ export default function HomeAboutFooter({
             </p>
           </div>
 
-          {/* 3 张手绘美食明信片陈列 */}
+          {/* 3 张手绘美食明信片陈列（每次随机从美食库中抽取 3 道不同大类菜品） */}
           <div className="mt-10 sm:mt-12 grid grid-cols-3 gap-3 sm:gap-6 w-full max-w-[780px]">
-            {SHOWCASE_DISHES.map((dish) => (
-              <div
+            {showcaseDishes.map((dish, idx) => (
+              <ShowcaseDishCard
                 key={dish.name}
-                className={`sketch-box bg-[#fffdf9] p-1.5 sm:p-2.5 transition-transform duration-300 hover:rotate-0 hover:-translate-y-1 ${dish.tilt}`}
-              >
-                <div className="w-full aspect-video bg-[#fff8eb] rounded-xl border-2 border-[#3b2314] overflow-hidden">
-                  <img
-                    src={dish.image}
-                    alt={dish.name}
-                    loading="lazy"
-                    decoding="async"
-                    draggable={false}
-                    className="w-full h-full object-cover object-center"
-                  />
-                </div>
-                <div className="pt-1.5 sm:pt-2 pb-0.5 text-center text-[12px] sm:text-[13.5px] font-black text-[#3b2314] truncate">
-                  {dish.name}
-                </div>
-              </div>
+                dish={dish}
+                tilt={SHOWCASE_TILTS[idx] ?? 'rotate-0'}
+              />
             ))}
           </div>
         </div>
@@ -141,7 +192,11 @@ export default function HomeAboutFooter({
               <div
                 className={`w-12 h-12 rounded-2xl border-[2.5px] border-[#3b2314] shadow-[2px_2px_0px_#3b2314] flex items-center justify-center text-2xl ${card.badgeBg}`}
               >
-                {card.emoji}
+                {card.useBrandIcon ? (
+                  <BrandIcon className="w-8 h-8 shrink-0" />
+                ) : (
+                  card.emoji
+                )}
               </div>
               <h4 className="text-[18px] font-black text-[#3b2314]">
                 {card.title}
@@ -189,7 +244,7 @@ export default function HomeAboutFooter({
             {/* 左侧：站点品牌标识 */}
             <div className="flex flex-col gap-1.5">
               <div className="inline-flex items-center gap-2">
-                <span className="text-xl">🔨</span>
+                <BrandIcon className="w-7 h-7 shrink-0" />
                 <span className="text-[20px] font-black tracking-wider text-[#3b2314]">
                   一锤定食
                 </span>
@@ -208,7 +263,16 @@ export default function HomeAboutFooter({
                 <span>🧑‍💻</span>
                 <span>开发者信息</span>
               </div>
-              <div>设计 &amp; 开发：Kun · BiteDecide</div>
+              <div>设计&amp;开发：@Zk666s</div>
+              <div>
+                联系邮箱：
+                <a
+                  href="mailto:kunzeng666@outlook.com"
+                  className="underline decoration-[#f59e0b]/70 underline-offset-2 hover:text-[#3b2314] transition-colors"
+                >
+                  kunzeng666@outlook.com
+                </a>
+              </div>
               <div className="text-[12px] text-[#8c6545]">
                 © {new Date().getFullYear()} BiteDecide · 用心做每一顿饭的小决定
               </div>

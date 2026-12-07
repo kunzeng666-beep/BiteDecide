@@ -115,7 +115,7 @@ export const QUESTION_BANK: Question[] = [
     {
         id: "flavor_2",
         dimension: "flavor",
-        prompt: "桌上有四碟灵魂调料，你的筷子最想蘸哪碟？",
+        prompt: "桌上摆着四碟灵魂蘸料，你最想配哪一碟？",
         options: [
             {
                 label: "火辣红油",
@@ -133,7 +133,7 @@ export const QUESTION_BANK: Question[] = [
                 value: "sour",
             },
             {
-                label: "原汁原味",
+                label: "清鲜海盐",
                 image: "/images/questions/flavor2_mild.jpg",   // 画面：清爽柠檬海盐与清汤本味
                 value: "mild",
             },
@@ -225,25 +225,25 @@ export const QUESTION_BANK: Question[] = [
     {
         id: "texture_3",
         dimension: "texture",
-        prompt: "现在给你递一副餐具，你最想用它做哪个动作？",
+        prompt: "如果饭菜刚端到面前，第一口你最想怎么吃？",
         options: [
             {
-                label: "大勺喝汤",
+                label: "先喝口热汤",
                 image: "/images/questions/texture3_soup.jpg",   // 画面：瓷勺盛起一勺鲜美滚烫的高汤与滑嫩食材
                 value: "soup",
             },
             {
-                label: "快筷干拌",
+                label: "挑一筷拌面",
                 image: "/images/questions/texture3_dry.jpg",    // 画面：筷子飞快搅拌裹满浓郁肉酱的拌面/盖饭
                 value: "dry",
             },
             {
-                label: "大口咬脆",
+                label: "大口咬酥脆",
                 image: "/images/questions/texture3_crispy.jpg", // 画面：双手拿着金黄酥脆的炸鸡腿/汉堡大口咬下
                 value: "crispy",
             },
             {
-                label: "小勺抿软",
+                label: "挖一勺嫩滑",
                 image: "/images/questions/texture3_soft.jpg",   // 画面：小勺轻轻舀起入口即化的热粥或甜品
                 value: "soft",
             },

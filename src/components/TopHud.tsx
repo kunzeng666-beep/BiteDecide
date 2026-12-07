@@ -5,6 +5,7 @@ import {
   getWeatherEmoji,
   type EnvironmentContextData,
 } from '../utils/amapWeather';
+import BrandIcon from './shared/BrandIcon';
 
 interface TopHudProps {
   visible: boolean;
@@ -74,13 +75,13 @@ export default function TopHud({ visible, onEnvLoaded }: TopHudProps) {
         }`}
       >
         <div className="bg-[#fffbeb] border-[3px] lg:border-[3.5px] border-[#3b2314] shadow-[4px_4px_0px_#3b2314] lg:shadow-[5px_5px_0px_#3b2314] px-4 sm:px-5 lg:px-6 py-1.5 lg:py-2 rounded-2xl lg:rounded-3xl flex items-center gap-2 lg:gap-2.5">
-          <span className="text-lg sm:text-xl lg:text-2xl">🔨</span>
+          <BrandIcon className="w-6 h-6 sm:w-7 sm:h-7 lg:w-8 lg:h-8 shrink-0" />
           <span className="text-lg sm:text-xl lg:text-[28px] font-black tracking-wider text-[#3b2314] whitespace-nowrap">
             一锤定食
           </span>
         </div>
         <span className="hidden sm:inline-block mt-1 lg:mt-1.5 bg-[#3b2314] text-[#fff8eb] text-[10px] lg:text-[11px] font-extrabold px-2.5 lg:px-3 py-0.5 rounded-full tracking-widest whitespace-nowrap">
-          BITE DECIDE · 今天吃什么
+          BITE DECIDE
         </span>
       </div>
 

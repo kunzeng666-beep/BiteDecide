@@ -14,6 +14,7 @@ import {
   type RecommendedFoodResult,
 } from '../../utils/recommendFood';
 import ChefIllustration from '../illustrations/ChefIllustration';
+import BrandIcon from '../shared/BrandIcon';
 import FoodImagePlaceholder from '../shared/FoodImagePlaceholder';
 import ChefKitchenBackdrop from './ChefKitchenBackdrop';
 import OptionImageCard from './OptionImageCard';
@@ -405,9 +406,9 @@ export default function ChefStageView({
                 <button
                   type="button"
                   onClick={() => onConfirmFood?.(activeResult.food)}
-                  className="sketch-btn w-full bg-[#fde047] hover:bg-[#facc15] py-2.5 px-4 text-[15px] sm:text-base flex items-center justify-center gap-1.5"
+                  className="sketch-btn w-full bg-[#fde047] hover:bg-[#facc15] py-2.5 px-4 text-[15px] sm:text-base flex items-center justify-center gap-2"
                 >
-                  <span>🔨</span>
+                  <BrandIcon className="w-5 h-5 sm:w-[22px] sm:h-[22px] shrink-0" />
                   <span>就吃这个！</span>
                 </button>
               </div>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FoodItem } from '../../types/food';
+import BrandIcon from '../shared/BrandIcon';
 
 interface HammerSlamOverlayProps {
   food: FoodItem;
@@ -238,9 +239,10 @@ export default function HammerSlamOverlay({
 
         {/* 5. 落槌瞬间弹出的「一锤定食！」漫画印章横幅 */}
         <div className="animate-hammer-stamp -mt-1 flex flex-col items-center gap-1.5">
-          <div className="sketch-box bg-[#fde047] px-6 py-2 flex items-center gap-2 shadow-[5px_5px_0px_#3b2314]">
+          <div className="sketch-box bg-[#fde047] px-6 py-2 flex items-center gap-2.5 shadow-[5px_5px_0px_#3b2314]">
+            <BrandIcon className="w-7 h-7 sm:w-8 sm:h-8 shrink-0" />
             <span className="text-xl sm:text-2xl font-black tracking-wider text-[#3b2314]">
-              🔨 一锤定食！
+              一锤定食！
             </span>
           </div>
           <div className="px-4 py-1 rounded-full bg-[#fffdf9] border-[2.5px] border-[#3b2314] shadow-[3px_3px_0px_#3b2314] text-[15px] font-black text-[#3b2314]">

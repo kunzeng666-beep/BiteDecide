@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { FOOD_ITEMS, GACHA_COLORS } from '../../data/foods';
 import type { FoodItem } from '../../types/food';
 import GachaIllustration from '../illustrations/GachaIllustration';
+import BrandIcon from '../shared/BrandIcon';
 import FoodImagePlaceholder from '../shared/FoodImagePlaceholder';
 import GachaShopBackdrop from './GachaShopBackdrop';
 
@@ -475,9 +476,9 @@ export default function GachaStageView({ onConfirmFood }: GachaStageViewProps) {
               <button
                 type="button"
                 onClick={() => onConfirmFood?.(pickedFood)}
-                className="sketch-btn flex-1 bg-[#fde047] hover:bg-[#facc15] py-2.5 sm:py-3 px-3 sm:px-4 text-[15px] sm:text-base flex items-center justify-center gap-1.5 whitespace-nowrap"
+                className="sketch-btn flex-1 bg-[#fde047] hover:bg-[#facc15] py-2.5 sm:py-3 px-3 sm:px-4 text-[15px] sm:text-base flex items-center justify-center gap-2 whitespace-nowrap"
               >
-                <span>🔨</span>
+                <BrandIcon className="w-5 h-5 sm:w-[22px] sm:h-[22px] shrink-0" />
                 <span>就吃这个！</span>
               </button>
 
