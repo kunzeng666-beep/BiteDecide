@@ -1,4 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+} from 'react';
 import type { FoodItem } from '../../types/food';
 import type {
   ActiveLocation,
@@ -18,6 +24,10 @@ import {
   sortRestaurants,
 } from '../../utils/amapPlaces';
 import type { EnvironmentContextData } from '../../utils/amapWeather';
+import {
+  detectMobilePlatform,
+  launchAmapKeywordSearch,
+} from '../../utils/mobileAppLinks';
 import FoodImagePlaceholder from '../shared/FoodImagePlaceholder';
 import RestaurantBackdrop from './RestaurantBackdrop';
 import RestaurantDetailPanel from './RestaurantDetailPanel';
@@ -394,6 +404,12 @@ export default function RestaurantStageView({
 
   const amapFallbackSearchUrl = buildAmapSearchFallbackUrl(food.name);
 
+  const handleAmapFallbackClick = (e: ReactMouseEvent<HTMLAnchorElement>) => {
+    if (detectMobilePlatform() === 'desktop') return;
+    e.preventDefault();
+    launchAmapKeywordSearch(food.name);
+  };
+
   return (
     <div
       className={`fixed inset-0 z-50 h-[100dvh] ${
@@ -735,6 +751,7 @@ export default function RestaurantStageView({
                   href={amapFallbackSearchUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={handleAmapFallbackClick}
                   className="sketch-btn bg-white hover:bg-[#fff8eb] px-5 py-2.5 text-[14.5px] no-underline"
                 >
                   🧭 直接去高德搜「{food.name}」
@@ -767,6 +784,7 @@ export default function RestaurantStageView({
                   href={amapFallbackSearchUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={handleAmapFallbackClick}
                   className="sketch-btn bg-white hover:bg-[#fff8eb] px-5 py-2.5 text-[14.5px] no-underline"
                 >
                   🧭 去高德直接搜

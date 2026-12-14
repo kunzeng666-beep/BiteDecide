@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import type { FoodItem } from '../../types/food';
 import type { RestaurantItem } from '../../types/restaurant';
 import {
@@ -9,6 +9,11 @@ import {
   formatDistance,
 } from '../../utils/amapPlaces';
 import type { GeoCoords } from '../../utils/amapWeather';
+import {
+  detectMobilePlatform,
+  launchRestaurantApp,
+  type ExternalAppTarget,
+} from '../../utils/mobileAppLinks';
 import FoodImagePlaceholder from '../shared/FoodImagePlaceholder';
 
 interface RestaurantDetailPanelProps {
@@ -208,6 +213,16 @@ export default function RestaurantDetailPanel({
   const [foodImgFailed, setFoodImgFailed] = useState(false);
   const [detailsExpanded, setDetailsExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [launchNotice, setLaunchNotice] = useState<string | null>(null);
+  const noticeTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (noticeTimerRef.current !== null) {
+        window.clearTimeout(noticeTimerRef.current);
+      }
+    };
+  }, []);
 
   // 静默预加载当前门店的全部实拍图，加速左右切换响应
   useEffect(() => {
@@ -265,6 +280,26 @@ export default function RestaurantDetailPanel({
   const amapUrl = buildAmapNavigationUrl(restaurant, originCoords);
   const dianpingUrl = buildDianpingSearchUrl(restaurant);
   const meituanUrl = buildMeituanSearchUrl(restaurant);
+
+  const handleExternalAppClick = (
+    e: MouseEvent<HTMLAnchorElement>,
+    target: ExternalAppTarget
+  ) => {
+    // PC 桌面端保留原生 <a> 新标签页打开行为；移动端拦截并优先拉起对应原生 App
+    if (detectMobilePlatform() === 'desktop') return;
+
+    e.preventDefault();
+    const res = launchRestaurantApp({ target, restaurant, originCoords });
+    if (res.notice) {
+      setLaunchNotice(res.notice);
+      if (noticeTimerRef.current !== null) {
+        window.clearTimeout(noticeTimerRef.current);
+      }
+      noticeTimerRef.current = window.setTimeout(() => {
+        setLaunchNotice(null);
+      }, 4500);
+    }
+  };
 
   const handleCopy = async () => {
     const text = restaurant.name;
@@ -478,6 +513,7 @@ export default function RestaurantDetailPanel({
           href={amapUrl}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={(e) => handleExternalAppClick(e, 'amap')}
           className="sketch-btn bg-[#e0f2fe] hover:bg-[#bae6fd] py-2 sm:py-2.5 px-2 sm:px-3 text-[12.5px] sm:text-[14px] flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap no-underline"
         >
           <AmapAppIcon />
@@ -488,6 +524,7 @@ export default function RestaurantDetailPanel({
           href={dianpingUrl}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={(e) => handleExternalAppClick(e, 'dianping')}
           className="sketch-btn bg-[#ffedd5] hover:bg-[#fed7aa] py-2 sm:py-2.5 px-2 sm:px-3 text-[12.5px] sm:text-[14px] flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap no-underline"
         >
           <DianpingAppIcon />
@@ -498,12 +535,23 @@ export default function RestaurantDetailPanel({
           href={meituanUrl}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={(e) => handleExternalAppClick(e, 'meituan')}
           className="sketch-btn bg-[#fef3c7] hover:bg-[#fde68a] py-2 sm:py-2.5 px-2 sm:px-3 text-[12.5px] sm:text-[14px] flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap no-underline"
         >
           <MeituanAppIcon />
           <span>美团看店</span>
         </a>
       </div>
+
+      {/* 移动端唤起 App 时的轻提示（含静默复制店名或微信内置浏览器提示） */}
+      {launchNotice && (
+        <div
+          role="status"
+          className="rounded-xl bg-[#fef3c7] border-2 border-[#3b2314] px-3 py-2 text-[12.5px] font-bold text-[#6e4730] leading-snug"
+        >
+          {launchNotice}
+        </div>
+      )}
 
       {/* 4. 默认收起的「详细信息」下拉菜单（置于跳转按钮下方，点击展开营业时间 / 门店地址 / 联系电话） */}
       <div className="rounded-2xl bg-[#fff8eb] border-2 border-[#e7cfa8] overflow-hidden">
