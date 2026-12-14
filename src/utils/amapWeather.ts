@@ -132,20 +132,6 @@ export function getTempPreference(tempCelsius: number): Temperature {
 }
 
 /**
- * 根据高德天气描述匹配对应天气图标
- */
-export function getWeatherEmoji(weather: string): string {
-  if (weather.includes('雷')) return '⛈️';
-  if (weather.includes('雨')) return '🌧️';
-  if (weather.includes('雪')) return '❄️';
-  if (weather.includes('阴')) return '☁️';
-  if (weather.includes('云')) return '⛅';
-  if (weather.includes('雾') || weather.includes('霾')) return '🌫️';
-  if (weather.includes('风') || weather.includes('沙')) return '💨';
-  return '☀️';
-}
-
-/**
  * 尝试通过浏览器 Geolocation API 获取精确经纬度（超时时间 4 秒），自动校正为高德 GCJ-02 坐标
  */
 export function getBrowserCoordinates(): Promise<GeoCoords | null> {

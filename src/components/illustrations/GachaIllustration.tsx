@@ -292,7 +292,7 @@ export default function GachaIllustration({
       viewBox="0 0 280 270"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={`${sizeClass} shrink-0 drop-shadow-[0_10px_20px_rgba(59,35,20,0.08)] transition-all duration-300`}
+      className={`${sizeClass} shrink-0`}
     >
       <defs>
         {/* 球仓圆形裁剪遮罩 */}

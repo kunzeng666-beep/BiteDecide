@@ -12,8 +12,18 @@ import type { GeoCoords } from '../../utils/amapWeather';
 import {
   detectMobilePlatform,
   launchRestaurantApp,
+  triggerSilentCopy,
   type ExternalAppTarget,
 } from '../../utils/mobileAppLinks';
+import {
+  ClockIcon,
+  CoinIcon,
+  InfoIcon,
+  MapFoldIcon,
+  PhoneIcon,
+  PinIcon,
+  StarIcon,
+} from '../shared/AppIcons';
 import FoodImagePlaceholder from '../shared/FoodImagePlaceholder';
 
 interface RestaurantDetailPanelProps {
@@ -279,25 +289,40 @@ export default function RestaurantDetailPanel({
 
   const amapUrl = buildAmapNavigationUrl(restaurant, originCoords);
   const dianpingUrl = buildDianpingSearchUrl(restaurant);
-  const meituanUrl = buildMeituanSearchUrl(restaurant);
+  const meituanUrl = buildMeituanSearchUrl();
+
+  const showNotice = (message: string) => {
+    setLaunchNotice(message);
+    if (noticeTimerRef.current !== null) {
+      window.clearTimeout(noticeTimerRef.current);
+    }
+    noticeTimerRef.current = window.setTimeout(() => {
+      setLaunchNotice(null);
+    }, 5500);
+  };
 
   const handleExternalAppClick = (
     e: MouseEvent<HTMLAnchorElement>,
     target: ExternalAppTarget
   ) => {
-    // PC 桌面端保留原生 <a> 新标签页打开行为；移动端拦截并优先拉起对应原生 App
-    if (detectMobilePlatform() === 'desktop') return;
+    // PC 桌面端：高德与大众点评保留新标签页打开；美团已下线 PC 搜店，拦截跳转并直接提示使用手机搜索
+    if (detectMobilePlatform() === 'desktop') {
+      if (target === 'meituan') {
+        e.preventDefault();
+        const copiedOk = triggerSilentCopy(restaurant.name);
+        showNotice(
+          copiedOk
+            ? `当前电脑端已不支持跳转美团看店，请用手机搜索（已为您复制店名「${restaurant.name}」）。`
+            : '当前电脑端已不支持跳转美团看店，请用手机搜索。'
+        );
+      }
+      return;
+    }
 
     e.preventDefault();
     const res = launchRestaurantApp({ target, restaurant, originCoords });
     if (res.notice) {
-      setLaunchNotice(res.notice);
-      if (noticeTimerRef.current !== null) {
-        window.clearTimeout(noticeTimerRef.current);
-      }
-      noticeTimerRef.current = window.setTimeout(() => {
-        setLaunchNotice(null);
-      }, 4500);
+      showNotice(res.notice);
     }
   };
 
@@ -331,14 +356,14 @@ export default function RestaurantDetailPanel({
           type="button"
           onClick={onClose}
           title="关闭详情"
-          className="absolute -top-2.5 -right-2.5 sm:-top-3 sm:-right-3 z-20 w-8 h-8 sm:w-9 sm:h-9 rounded-full border-[3px] border-[#3b2314] shadow-[2px_2px_0px_#3b2314] bg-[#fff8eb] hover:bg-[#fde68a] font-black text-sm flex items-center justify-center cursor-pointer"
+          className="absolute -top-2.5 -right-2.5 sm:-top-3 sm:-right-3 z-20 w-8 h-8 sm:w-9 sm:h-9 rounded-full border-[2.5px] border-[#3b2314] shadow-[0_2.5px_0_#3b2314] bg-[#fff1d6] hover:bg-[#fde68a] font-black text-sm flex items-center justify-center cursor-pointer transition-all"
         >
           ✕
         </button>
       )}
 
       {/* 1. 门店实景图（16:9 完整适配，切图即时呈现手绘加载态，无实拍时优雅回退至锁定美食的手绘插画） */}
-      <div className="w-full aspect-video bg-[#fff8eb] rounded-2xl border-[3px] border-[#3b2314] overflow-hidden relative group">
+      <div className="w-full aspect-video bg-[#fff8eb] rounded-2xl border border-[#3b2314]/14 overflow-hidden relative group">
         {activePhotoUrl ? (
           <>
             <img
@@ -372,7 +397,7 @@ export default function RestaurantDetailPanel({
                       'linear-gradient(100deg, transparent 20%, rgba(253, 230, 138, 0.55) 50%, transparent 80%)',
                   }}
                 />
-                <div className="relative z-10 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#fffdf9] border-2 border-[#3b2314] shadow-[2px_2px_0px_#3b2314] text-[12.5px] font-black text-[#3b2314]">
+                <div className="static-pill relative z-10 inline-flex items-center gap-2 px-3.5 py-1.5 bg-[#fffdf9]/92 backdrop-blur-sm shadow-[0_4px_12px_rgba(59,35,20,0.08)] text-[12.5px] font-black text-[#3b2314]">
                   <span className="inline-block w-3.5 h-3.5 rounded-full border-[2.5px] border-[#f59e0b] border-t-transparent animate-spin" />
                   <span>
                     正在加载门店实拍
@@ -413,7 +438,7 @@ export default function RestaurantDetailPanel({
                 )
               }
               aria-label="上一张门店图片"
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-[#fffdf9]/90 hover:bg-[#fde047] border-2 border-[#3b2314] font-black text-sm flex items-center justify-center cursor-pointer transition-colors"
+              className="absolute left-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-[#fff1d6]/95 hover:bg-[#fde047] border-2 border-[#3b2314] shadow-[0_2px_0_#3b2314] font-black text-sm flex items-center justify-center cursor-pointer transition-colors"
             >
               ‹
             </button>
@@ -423,7 +448,7 @@ export default function RestaurantDetailPanel({
                 setPhotoIndex((prev) => (prev + 1) % validPhotos.length)
               }
               aria-label="下一张门店图片"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-[#fffdf9]/90 hover:bg-[#fde047] border-2 border-[#3b2314] font-black text-sm flex items-center justify-center cursor-pointer transition-colors"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-[#fff1d6]/95 hover:bg-[#fde047] border-2 border-[#3b2314] shadow-[0_2px_0_#3b2314] font-black text-sm flex items-center justify-center cursor-pointer transition-colors"
             >
               ›
             </button>
@@ -453,8 +478,8 @@ export default function RestaurantDetailPanel({
         </h3>
 
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[12px] sm:text-[13px] font-extrabold">
-          <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-[#fef3c7] border-2 border-[#3b2314] text-[#92400e]">
-            <span>⭐</span>
+          <span className="static-pill inline-flex items-center gap-1 px-2.5 py-0.5 sm:py-1 bg-[#fef3c7]/90 text-[#92400e]">
+            <StarIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
             <span>
               {restaurant.rating !== null
                 ? `${restaurant.rating.toFixed(1)} 分`
@@ -462,15 +487,15 @@ export default function RestaurantDetailPanel({
             </span>
           </span>
 
-          <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-[#ffedd5] border-2 border-[#3b2314] text-[#9a3412]">
-            <span>💰</span>
+          <span className="static-pill inline-flex items-center gap-1 px-2.5 py-0.5 sm:py-1 bg-[#ffedd5]/90 text-[#9a3412]">
+            <CoinIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
             <span>
               {restaurant.cost !== null ? `人均 ¥${restaurant.cost}` : '人均待定'}
             </span>
           </span>
 
-          <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-[#ecfccb] border-2 border-[#3b2314] text-[#3f6212]">
-            <span>📍</span>
+          <span className="static-pill inline-flex items-center gap-1 px-2.5 py-0.5 sm:py-1 bg-[#ecfccb]/90 text-[#3f6212]">
+            <PinIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
             <span>
               {formatDistance(restaurant.distanceMeters)} ·{' '}
               {estimateTravelLabel(restaurant.distanceMeters)}
@@ -478,18 +503,18 @@ export default function RestaurantDetailPanel({
           </span>
         </div>
 
-        {/* 商圈与菜系标签 */}
+        {/* 商圈与菜系标签（静态只读元数据） */}
         {(restaurant.businessArea || restaurant.tags.length > 0) && (
           <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
             {restaurant.businessArea && (
-              <span className="px-2.5 py-0.5 rounded-lg bg-[#fff8eb] border border-[#d6b895] text-[12px] font-bold text-[#6e4730]">
+              <span className="static-pill px-2.5 py-0.5 bg-[#f7ede0]/80 text-[12px] font-bold text-[#6e4730]">
                 {restaurant.businessArea}
               </span>
             )}
             {restaurant.tags.map((tag) => (
               <span
                 key={tag}
-                className="px-2.5 py-0.5 rounded-lg bg-[#fff8eb] border border-[#d6b895] text-[12px] font-bold text-[#6e4730]"
+                className="static-pill px-2.5 py-0.5 bg-[#f7ede0]/80 text-[12px] font-bold text-[#6e4730]"
               >
                 {tag}
               </span>
@@ -498,12 +523,12 @@ export default function RestaurantDetailPanel({
         )}
       </div>
 
-      {/* 3. 2×2 操作与外链按钮区（固定于详细信息上方，展开详情时不跳动） */}
-      <div className="grid grid-cols-2 gap-2 sm:gap-2.5 pt-0.5">
+      {/* 3. 2×2 实体功能按键区（彩色/暖杏底色 + 深咖清晰描边 + 按压厚度，绝不使用白矩形） */}
+      <div className="grid grid-cols-2 gap-2.5 pt-0.5">
         <button
           type="button"
           onClick={handleCopy}
-          className="sketch-btn bg-white hover:bg-[#fff8eb] py-2 sm:py-2.5 px-2 sm:px-3 text-[12.5px] sm:text-[14px] flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap"
+          className="sketch-btn sketch-btn-soft rounded-2xl py-2 sm:py-2.5 px-2 sm:px-3 text-[12.5px] sm:text-[14px] flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap"
         >
           <CopyAppIcon copied={copied} />
           <span>{copied ? '已复制店名' : '复制店名'}</span>
@@ -514,7 +539,7 @@ export default function RestaurantDetailPanel({
           target="_blank"
           rel="noopener noreferrer"
           onClick={(e) => handleExternalAppClick(e, 'amap')}
-          className="sketch-btn bg-[#e0f2fe] hover:bg-[#bae6fd] py-2 sm:py-2.5 px-2 sm:px-3 text-[12.5px] sm:text-[14px] flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap no-underline"
+          className="sketch-btn rounded-2xl bg-[#e0f2fe] hover:bg-[#bae6fd] py-2 sm:py-2.5 px-2 sm:px-3 text-[12.5px] sm:text-[14px] flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap no-underline"
         >
           <AmapAppIcon />
           <span>高德地图导航</span>
@@ -525,7 +550,7 @@ export default function RestaurantDetailPanel({
           target="_blank"
           rel="noopener noreferrer"
           onClick={(e) => handleExternalAppClick(e, 'dianping')}
-          className="sketch-btn bg-[#ffedd5] hover:bg-[#fed7aa] py-2 sm:py-2.5 px-2 sm:px-3 text-[12.5px] sm:text-[14px] flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap no-underline"
+          className="sketch-btn rounded-2xl bg-[#ffedd5] hover:bg-[#fed7aa] py-2 sm:py-2.5 px-2 sm:px-3 text-[12.5px] sm:text-[14px] flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap no-underline"
         >
           <DianpingAppIcon />
           <span>大众点评搜店</span>
@@ -536,7 +561,7 @@ export default function RestaurantDetailPanel({
           target="_blank"
           rel="noopener noreferrer"
           onClick={(e) => handleExternalAppClick(e, 'meituan')}
-          className="sketch-btn bg-[#fef3c7] hover:bg-[#fde68a] py-2 sm:py-2.5 px-2 sm:px-3 text-[12.5px] sm:text-[14px] flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap no-underline"
+          className="sketch-btn rounded-2xl bg-[#fef3c7] hover:bg-[#fde68a] py-2 sm:py-2.5 px-2 sm:px-3 text-[12.5px] sm:text-[14px] flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap no-underline"
         >
           <MeituanAppIcon />
           <span>美团看店</span>
@@ -547,22 +572,22 @@ export default function RestaurantDetailPanel({
       {launchNotice && (
         <div
           role="status"
-          className="rounded-xl bg-[#fef3c7] border-2 border-[#3b2314] px-3 py-2 text-[12.5px] font-bold text-[#6e4730] leading-snug"
+          className="rounded-xl bg-[#fef3c7]/85 border border-[#3b2314]/15 px-3 py-2 text-[12.5px] font-bold text-[#6e4730] leading-snug"
         >
           {launchNotice}
         </div>
       )}
 
       {/* 4. 默认收起的「详细信息」下拉菜单（置于跳转按钮下方，点击展开营业时间 / 门店地址 / 联系电话） */}
-      <div className="rounded-2xl bg-[#fff8eb] border-2 border-[#e7cfa8] overflow-hidden">
+      <div className="rounded-2xl bg-[#fff8eb]/80 border border-[#3b2314]/15 overflow-hidden">
         <button
           type="button"
           onClick={() => setDetailsExpanded((prev) => !prev)}
           aria-expanded={detailsExpanded}
-          className="w-full px-3.5 py-2.5 flex items-center justify-between text-[13.5px] font-black text-[#3b2314] hover:bg-[#fef3c7]/70 transition-colors cursor-pointer"
+          className="w-full px-3.5 py-2.5 flex items-center justify-between text-[13.5px] font-black text-[#3b2314] bg-[#fff3dc]/70 hover:bg-[#fde68a]/60 transition-colors cursor-pointer"
         >
           <span className="inline-flex items-center gap-1.5">
-            <span>ℹ️</span>
+            <InfoIcon className="w-4 h-4 shrink-0" />
             <span>详细信息</span>
           </span>
           <span
@@ -577,7 +602,7 @@ export default function RestaurantDetailPanel({
         {detailsExpanded && (
           <div className="px-3.5 pb-3 pt-2 border-t border-[#e7cfa8] flex flex-col gap-2 text-[13.5px] font-semibold text-[#5c3a21]">
             <div className="flex items-start gap-2">
-              <span className="shrink-0">🕒</span>
+              <ClockIcon className="w-4 h-4 shrink-0 mt-0.5" />
               <span className="leading-relaxed">
                 <strong className="text-[#3b2314]">营业时间：</strong>
                 {restaurant.openTimeToday || '以门店实际营业时间为准'}
@@ -585,7 +610,7 @@ export default function RestaurantDetailPanel({
             </div>
 
             <div className="flex items-start gap-2">
-              <span className="shrink-0">🗺️</span>
+              <MapFoldIcon className="w-4 h-4 shrink-0 mt-0.5" />
               <span className="leading-relaxed">
                 <strong className="text-[#3b2314]">门店地址：</strong>
                 {fullAddress}
@@ -594,7 +619,7 @@ export default function RestaurantDetailPanel({
 
             {phoneList.length > 0 && (
               <div className="flex items-start gap-2">
-                <span className="shrink-0">📞</span>
+                <PhoneIcon className="w-4 h-4 shrink-0 mt-0.5" />
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <strong className="text-[#3b2314]">联系电话：</strong>
                   {phoneList.map((tel) => (

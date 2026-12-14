@@ -50,7 +50,7 @@ export default function HammerSlamOverlay({
 
   return (
     <div
-      className={`fixed inset-0 z-[70] flex items-center justify-center bg-[#3b2314]/38 backdrop-blur-[2px] transition-all duration-200 ${
+      className={`fixed inset-0 z-[70] flex items-center justify-center bg-[#3b2314]/45 transition-all duration-200 ${
         fadingOut
           ? 'opacity-0 scale-105 invisible pointer-events-none'
           : 'opacity-100 scale-100 visible pointer-events-auto'
@@ -239,13 +239,13 @@ export default function HammerSlamOverlay({
 
         {/* 5. 落槌瞬间弹出的「一锤定食！」漫画印章横幅 */}
         <div className="animate-hammer-stamp -mt-1 flex flex-col items-center gap-1.5">
-          <div className="sketch-box bg-[#fde047] px-6 py-2 flex items-center gap-2.5 shadow-[5px_5px_0px_#3b2314]">
+          <div className="rounded-[20px] border-[3px] border-[#3b2314] bg-[#fde047] px-6 py-2 flex items-center gap-2.5 shadow-[0_5px_0_#3b2314]">
             <BrandIcon className="w-7 h-7 sm:w-8 sm:h-8 shrink-0" />
             <span className="text-xl sm:text-2xl font-black tracking-wider text-[#3b2314]">
               一锤定食！
             </span>
           </div>
-          <div className="px-4 py-1 rounded-full bg-[#fffdf9] border-[2.5px] border-[#3b2314] shadow-[3px_3px_0px_#3b2314] text-[15px] font-black text-[#3b2314]">
+          <div className="px-4 py-1 rounded-full bg-[#fffdf9]/95 border border-[#3b2314]/20 shadow-[0_6px_18px_rgba(59,35,20,0.16)] text-[15px] font-black text-[#3b2314]">
             正在为你寻找附近的「{food.name}」好店…
           </div>
         </div>

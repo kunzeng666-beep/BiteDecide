@@ -14,6 +14,7 @@ import {
   type RecommendedFoodResult,
 } from '../../utils/recommendFood';
 import ChefIllustration from '../illustrations/ChefIllustration';
+import { RefreshIcon, SkilletIcon } from '../shared/AppIcons';
 import BrandIcon from '../shared/BrandIcon';
 import FoodImagePlaceholder from '../shared/FoodImagePlaceholder';
 import ChefKitchenBackdrop from './ChefKitchenBackdrop';
@@ -229,10 +230,10 @@ export default function ChefStageView({
       >
         {/* ==================== 小厨师 + 对话气泡（窄屏左厨右气泡紧凑横排，宽屏上气泡下厨师） ==================== */}
         <div className="flex flex-row lg:flex-col items-center shrink-0 w-full max-w-[520px] lg:w-[min(360px,34vw)] gap-2.5 sm:gap-3.5 lg:gap-0">
-          {/* 小厨师对话气泡 */}
+          {/* 小厨师对话气泡（轻柔纸面气泡，不与按钮形态冲突） */}
           <div
             key={bubbleKey}
-            className={`order-2 lg:order-1 animate-pop-in relative flex-1 lg:flex-initial lg:w-full lg:max-w-[360px] lg:mb-3 bg-[#fffdf9] border-[3px] border-[#3b2314] shadow-[4px_4px_0px_#3b2314] rounded-[20px] lg:rounded-[24px] px-3.5 py-2.5 sm:px-5 sm:py-3.5 lg:py-4 flex flex-col justify-center ${
+            className={`order-2 lg:order-1 animate-pop-in relative flex-1 lg:flex-initial lg:w-full lg:max-w-[360px] lg:mb-3 bg-[#fffdf9]/95 border-[1.5px] border-[#3b2314]/18 shadow-[0_10px_26px_-8px_rgba(59,35,20,0.1)] rounded-[22px] lg:rounded-[24px] px-3.5 py-2.5 sm:px-5 sm:py-3.5 lg:py-4 flex flex-col justify-center ${
               phase === 'result'
                 ? 'min-h-[76px] sm:min-h-[92px] lg:min-h-[126px]'
                 : 'min-h-[68px] sm:min-h-[80px] lg:min-h-[84px]'
@@ -244,51 +245,51 @@ export default function ChefStageView({
 
             {/* 窄屏/移动端：向左指向小厨师的尖角 */}
             <svg
-              width="16"
-              height="26"
-              viewBox="0 0 16 26"
+              width="14"
+              height="24"
+              viewBox="0 0 14 24"
               fill="none"
-              className="lg:hidden absolute -left-[14px] top-1/2 -translate-y-1/2 pointer-events-none"
+              className="lg:hidden absolute -left-[12px] top-1/2 -translate-y-1/2 pointer-events-none"
             >
               <path
-                d="M16 3 L2 13 L16 23"
+                d="M14 3 L2 12 L14 21"
                 fill="#FFFDF9"
-                stroke="#3B2314"
-                strokeWidth="3"
+                stroke="rgba(59, 35, 20, 0.18)"
+                strokeWidth="1.8"
                 strokeLinejoin="round"
               />
               <line
-                x1="16"
-                y1="5"
-                x2="16"
-                y2="21"
+                x1="14"
+                y1="4"
+                x2="14"
+                y2="20"
                 stroke="#FFFDF9"
-                strokeWidth="4"
+                strokeWidth="3"
               />
             </svg>
 
             {/* 宽屏桌面：底部指向小厨师的尖角 */}
             <svg
-              width="30"
-              height="18"
-              viewBox="0 0 30 18"
+              width="28"
+              height="16"
+              viewBox="0 0 28 16"
               fill="none"
-              className="hidden lg:block absolute -bottom-[16px] left-1/2 -translate-x-1/2 pointer-events-none"
+              className="hidden lg:block absolute -bottom-[14px] left-1/2 -translate-x-1/2 pointer-events-none"
             >
               <path
-                d="M3 0 L15 15 L27 0"
+                d="M3 0 L14 13 L25 0"
                 fill="#FFFDF9"
-                stroke="#3B2314"
-                strokeWidth="3"
+                stroke="rgba(59, 35, 20, 0.18)"
+                strokeWidth="1.8"
                 strokeLinejoin="round"
               />
               <line
-                x1="5"
+                x1="4.5"
                 y1="0"
-                x2="25"
+                x2="23.5"
                 y2="0"
                 stroke="#FFFDF9"
-                strokeWidth="4"
+                strokeWidth="3"
               />
             </svg>
           </div>
@@ -329,12 +330,12 @@ export default function ChefStageView({
                     return (
                       <div
                         key={q.id}
-                        className={`h-2 sm:h-2.5 flex-1 rounded-full border-2 border-[#3b2314] transition-colors duration-200 ${
+                        className={`h-2 sm:h-2.5 flex-1 rounded-full border border-[#3b2314]/20 transition-colors duration-200 ${
                           isDone
                             ? 'bg-[#f59e0b]'
                             : isCurrent
                               ? 'bg-[#fde047]'
-                              : 'bg-[#fff3d6]'
+                              : 'bg-[#f7ebd4]'
                         }`}
                       />
                     );
@@ -345,7 +346,7 @@ export default function ChefStageView({
                   <button
                     type="button"
                     onClick={handlePrevStep}
-                    className="shrink-0 px-2.5 sm:px-3 py-1 rounded-full border-2 border-[#3b2314] bg-[#fff8eb] hover:bg-[#fde68a] text-xs font-black text-[#3b2314] cursor-pointer transition-colors"
+                    className="sketch-chip-btn shrink-0 px-3 py-1 bg-[#fff1d6] hover:bg-[#fde68a] text-xs"
                   >
                     ← 上一题
                   </button>
@@ -369,8 +370,8 @@ export default function ChefStageView({
           {/* ---------- 阶段 B：掌勺配菜短暂过渡 ---------- */}
           {phase === 'cooking' && (
             <div className="sketch-box p-7 sm:p-10 bg-[#fffdf9] flex flex-col items-center justify-center text-center gap-3.5 sm:gap-4 min-h-[260px] sm:min-h-[340px] animate-pop-in">
-              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#fde68a] border-[3px] border-[#3b2314] shadow-[3px_3px_0px_#3b2314] flex items-center justify-center text-3xl sm:text-4xl animate-bounce">
-                🍳
+              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#fef3c7] border border-[#3b2314]/15 shadow-[0_8px_20px_rgba(245,158,11,0.2)] flex items-center justify-center animate-bounce">
+                <SkilletIcon className="w-9 h-9 sm:w-11 sm:h-11" />
               </div>
               <h3 className="text-xl sm:text-2xl font-black text-[#3b2314]">
                 大厨正在掂勺配菜……
@@ -384,9 +385,9 @@ export default function ChefStageView({
           {/* ---------- 阶段 C：主展示大卡 + 下方 2 道候选小卡 + 最底部全局操作 ---------- */}
           {phase === 'result' && activeResult && (
             <div className="flex flex-col gap-2.5 sm:gap-3 animate-pop-in">
-              {/* 1. 主展示大卡片（局部操作：仅针对当前这道菜的“就吃这个！”） */}
+              {/* 1. 主展示大卡片（柔和纸面展示区，内部仅“就吃这个！”为立体主按键） */}
               <div className="sketch-box p-3.5 sm:p-4 bg-[#fffdf9] flex flex-col gap-2.5 sm:gap-3">
-                <div className="w-full aspect-video bg-[#fff8eb] rounded-2xl border-[3px] border-[#3b2314] overflow-hidden shrink-0">
+                <div className="w-full aspect-video bg-[#fff8eb] rounded-2xl border border-[#3b2314]/14 overflow-hidden shrink-0">
                   <FoodPhotoFrame
                     key={activeResult.food.name}
                     food={activeResult.food}
@@ -406,14 +407,14 @@ export default function ChefStageView({
                 <button
                   type="button"
                   onClick={() => onConfirmFood?.(activeResult.food)}
-                  className="sketch-btn w-full bg-[#fde047] hover:bg-[#facc15] py-2.5 px-4 text-[15px] sm:text-base flex items-center justify-center gap-2"
+                  className="sketch-btn w-full bg-[#fde047] hover:bg-[#facc15] py-2.5 px-5 text-[15px] sm:text-base flex items-center justify-center gap-2"
                 >
                   <BrandIcon className="w-5 h-5 sm:w-[22px] sm:h-[22px] shrink-0" />
                   <span>就吃这个！</span>
                 </button>
               </div>
 
-              {/* 2. 同批另外 2 道候选小卡片（16:9 完整缩略图 + 固定高度，点击切换至主卡片查看） */}
+              {/* 2. 同批另外 2 道候选小卡片（可点击切换，保留实体描边与按压厚度） */}
               {backupCandidates.length > 0 && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
                   {backupCandidates.map(({ item, idx }) => (
@@ -421,9 +422,9 @@ export default function ChefStageView({
                       key={item.food.name}
                       type="button"
                       onClick={() => handleSwitchCandidate(idx)}
-                      className="group sketch-box h-[72px] sm:h-[78px] px-2.5 py-2 bg-[#fffdf9] hover:bg-[#fff8eb] hover:-translate-x-[2px] hover:-translate-y-[2px] hover:shadow-[6px_6px_0px_#3b2314] text-left flex items-center gap-2.5 cursor-pointer"
+                      className="group sketch-interactive-card h-[72px] sm:h-[78px] px-2.5 py-2 text-left flex items-center gap-2.5"
                     >
-                      <div className="w-20 sm:w-24 aspect-video bg-[#fff8eb] rounded-xl border-2 border-[#3b2314] overflow-hidden shrink-0">
+                      <div className="w-20 sm:w-24 aspect-video bg-[#fff8eb] rounded-xl border border-[#3b2314]/20 overflow-hidden shrink-0">
                         <FoodPhotoFrame
                           key={item.food.name}
                           food={item.food}
@@ -444,21 +445,21 @@ export default function ChefStageView({
                 </div>
               )}
 
-              {/* 3. 全局操作栏（位于全部 3 道美食下方，位置恒定不跳动） */}
+              {/* 3. 全局操作栏（暖杏圆润立体胶囊按钮，告别白色矩形） */}
               <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
                 <button
                   type="button"
                   onClick={handleNextBatch}
-                  className="sketch-btn bg-white hover:bg-[#fff8eb] py-2.5 px-3 sm:px-4 text-[14px] sm:text-[15px] flex items-center justify-center gap-1.5"
+                  className="sketch-btn sketch-btn-soft py-2.5 px-4 text-[14px] sm:text-[15px] flex items-center justify-center gap-1.5"
                 >
-                  <span>🔄</span>
+                  <RefreshIcon className="w-4 h-4 shrink-0" />
                   <span>换一批</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handleRestart}
-                  className="sketch-btn bg-[#fff8eb] hover:bg-[#fde68a] py-2.5 px-3 sm:px-4 text-[14px] sm:text-[15px] flex items-center justify-center gap-1.5"
+                  className="sketch-btn sketch-btn-soft py-2.5 px-4 text-[14px] sm:text-[15px] flex items-center justify-center gap-1.5"
                   title="重新回答 4 个问题"
                 >
                   <span>↺</span>

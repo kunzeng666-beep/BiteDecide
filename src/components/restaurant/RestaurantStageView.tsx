@@ -28,6 +28,17 @@ import {
   detectMobilePlatform,
   launchAmapKeywordSearch,
 } from '../../utils/mobileAppLinks';
+import {
+  BulbIcon,
+  CompassIcon,
+  HomeIcon,
+  MapFoldIcon,
+  PinIcon,
+  RefreshIcon,
+  SearchIcon,
+  SignalIcon,
+  StarIcon,
+} from '../shared/AppIcons';
 import FoodImagePlaceholder from '../shared/FoodImagePlaceholder';
 import RestaurantBackdrop from './RestaurantBackdrop';
 import RestaurantDetailPanel from './RestaurantDetailPanel';
@@ -427,7 +438,7 @@ export default function RestaurantStageView({
             <button
               type="button"
               onClick={onBackToStage}
-              className="sketch-btn bg-[#fffbeb] hover:bg-[#fde68a] px-3 py-1.5 sm:px-4 sm:py-2 text-[13px] sm:text-[14px] inline-flex items-center gap-1 sm:gap-1.5"
+              className="sketch-btn sketch-btn-soft px-3.5 py-1.5 sm:px-4 sm:py-2 text-[13px] sm:text-[14px] inline-flex items-center gap-1 sm:gap-1.5"
             >
               <span>←</span>
               <span>返回继续挑</span>
@@ -436,9 +447,9 @@ export default function RestaurantStageView({
             <button
               type="button"
               onClick={onBackToHome}
-              className="sketch-btn bg-white hover:bg-[#fff8eb] px-3 py-1.5 sm:px-3.5 sm:py-2 text-[13px] sm:text-[14px] inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap"
+              className="sketch-btn sketch-btn-soft px-3.5 py-1.5 sm:px-4 sm:py-2 text-[13px] sm:text-[14px] inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap"
             >
-              <span>🏠</span>
+              <HomeIcon className="w-4 h-4 shrink-0" />
               <span>首页</span>
             </button>
           </div>
@@ -459,11 +470,11 @@ export default function RestaurantStageView({
           {/* 第一行：当前位置展示 + 手动商圈搜索框 + 重新定位 */}
           <div className="flex flex-col md:flex-row md:items-center gap-2 sm:gap-2.5">
             <div className="flex items-center gap-2 shrink-0">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl bg-[#fef3c7] border-2 border-[#3b2314] text-[12.5px] sm:text-[13.5px] font-black text-[#3b2314]">
+              <span className="static-pill inline-flex items-center gap-1.5 px-3 py-1 sm:px-3.5 sm:py-1.5 bg-[#f6ebd8]/80 text-[12.5px] sm:text-[13.5px] font-black text-[#5c3a21]">
                 {isSwitchingOrLoading ? (
                   <span className="inline-block w-3.5 h-3.5 rounded-full border-[2.5px] border-[#b45309] border-t-transparent animate-spin shrink-0" />
                 ) : (
-                  <span>📍</span>
+                  <PinIcon className="w-4 h-4 shrink-0" />
                 )}
                 <span className="max-w-[190px] sm:max-w-[180px] truncate">
                   {resolvingLocationLabel || activeLocation.label}
@@ -504,7 +515,7 @@ export default function RestaurantStageView({
                       }
                     }}
                     placeholder="切换位置：搜附近地点"
-                    className="w-full h-9 sm:h-10 pl-3 pr-8 sm:pl-3.5 sm:pr-9 rounded-xl border-2 border-[#3b2314] bg-[#fffbeb] focus:bg-white focus:outline-none text-[13px] sm:text-[13.5px] font-bold text-[#3b2314] placeholder:text-[#9c7858]"
+                    className="w-full h-9 sm:h-10 pl-3.5 pr-8 sm:pl-4 sm:pr-9 rounded-full border-[1.5px] border-[#3b2314]/25 bg-[#fffaf0] focus:bg-white focus:border-[#3b2314] focus:outline-none text-[13px] sm:text-[13.5px] font-bold text-[#3b2314] placeholder:text-[#9c7858] transition-colors"
                   />
                   {locationQuery && (
                     <button
@@ -515,7 +526,7 @@ export default function RestaurantStageView({
                         setSuggestionsLoading(false);
                         setShowDropdown(false);
                       }}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-black text-[#7c563a] hover:text-[#3b2314] cursor-pointer"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-black text-[#7c563a] hover:text-[#3b2314] cursor-pointer"
                     >
                       ✕
                     </button>
@@ -525,7 +536,7 @@ export default function RestaurantStageView({
                 <button
                   type="submit"
                   disabled={Boolean(resolvingLocationLabel) || !locationQuery.trim()}
-                  className="shrink-0 px-3 sm:px-3.5 h-9 sm:h-10 rounded-xl border-2 border-[#3b2314] bg-[#fde68a] hover:bg-[#fde047] font-black text-[12.5px] sm:text-[13px] text-[#3b2314] cursor-pointer transition-colors disabled:opacity-60 inline-flex items-center gap-1.5"
+                  className="sketch-chip-btn shrink-0 px-3.5 sm:px-4 h-9 sm:h-10 bg-[#fde047] hover:bg-[#facc15] text-[12.5px] sm:text-[13px] disabled:opacity-55 inline-flex items-center gap-1.5"
                 >
                   {resolvingLocationLabel && !locatingGps ? (
                     <>
@@ -542,7 +553,7 @@ export default function RestaurantStageView({
                   onClick={handleRefreshGps}
                   disabled={locatingGps || Boolean(resolvingLocationLabel)}
                   title="重新获取当前位置"
-                  className="shrink-0 px-2.5 sm:px-3 h-9 sm:h-10 rounded-xl border-2 border-[#3b2314] bg-white hover:bg-[#fff8eb] font-black text-[12.5px] sm:text-[13px] text-[#3b2314] cursor-pointer transition-colors disabled:opacity-60 inline-flex items-center gap-1 whitespace-nowrap"
+                  className="sketch-chip-btn shrink-0 px-3 sm:px-3.5 h-9 sm:h-10 bg-[#fff1d6] hover:bg-[#fde68a] text-[12.5px] sm:text-[13px] disabled:opacity-55 inline-flex items-center gap-1 whitespace-nowrap"
                 >
                   {locatingGps ? (
                     <span className="inline-block w-3.5 h-3.5 rounded-full border-2 border-[#3b2314] border-t-transparent animate-spin" />
@@ -578,8 +589,9 @@ export default function RestaurantStageView({
                         onClick={() => handleSelectSuggestion(tip)}
                         className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#fef3c7] transition-colors flex flex-col gap-0.5 cursor-pointer"
                       >
-                        <span className="text-[14px] font-black text-[#3b2314] truncate">
-                          📍 {tip.name}
+                        <span className="inline-flex items-center gap-1.5 text-[14px] font-black text-[#3b2314] max-w-full">
+                          <PinIcon className="w-3.5 h-3.5 shrink-0" />
+                          <span className="truncate">{tip.name}</span>
                         </span>
                         {(tip.district || tip.address) && (
                           <span className="text-[12px] font-semibold text-[#7c563a] truncate">
@@ -597,8 +609,9 @@ export default function RestaurantStageView({
           </div>
 
           {locationFeedback && (
-            <div className="text-[12.5px] font-bold text-[#b45309] px-1">
-              💡 {locationFeedback}
+            <div className="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-[#b45309] px-1">
+              <BulbIcon className="w-4 h-4 shrink-0" />
+              <span>{locationFeedback}</span>
             </div>
           )}
 
@@ -617,10 +630,10 @@ export default function RestaurantStageView({
                       key={opt.value}
                       type="button"
                       onClick={() => setRadius(opt.value)}
-                      className={`px-2.5 py-1 rounded-full border-2 border-[#3b2314] text-[12px] font-black cursor-pointer transition-colors ${
+                      className={`px-2.5 py-1 rounded-full text-[12px] font-black cursor-pointer transition-all ${
                         active
-                          ? 'bg-[#fde047] text-[#3b2314]'
-                          : 'bg-[#fff8eb] text-[#6e4730] hover:bg-[#fef3c7]'
+                          ? 'bg-[#fde047] text-[#3b2314] border-[2px] border-[#3b2314] shadow-[0_2px_0_#3b2314]'
+                          : 'bg-[#fff3db] text-[#6e4730] border-[1.5px] border-[#3b2314]/35 hover:border-[#3b2314] hover:bg-[#fde68a]'
                       }`}
                     >
                       {opt.label}
@@ -641,10 +654,10 @@ export default function RestaurantStageView({
                       key={opt.value}
                       type="button"
                       onClick={() => setSortMode(opt.value)}
-                      className={`px-2.5 py-1 rounded-full border-2 border-[#3b2314] text-[12px] font-black cursor-pointer transition-colors ${
+                      className={`px-2.5 py-1 rounded-full text-[12px] font-black cursor-pointer transition-all ${
                         active
-                          ? 'bg-[#f59e0b] text-white'
-                          : 'bg-[#fff8eb] text-[#6e4730] hover:bg-[#fef3c7]'
+                          ? 'bg-[#f59e0b] text-white border-[2px] border-[#3b2314] shadow-[0_2px_0_#3b2314]'
+                          : 'bg-[#fff3db] text-[#6e4730] border-[1.5px] border-[#3b2314]/35 hover:border-[#3b2314] hover:bg-[#fde68a]'
                       }`}
                     >
                       {opt.label}
@@ -666,7 +679,7 @@ export default function RestaurantStageView({
                 (searchResult.usedFallbackKeyword ||
                   searchResult.expandedRadius) &&
                 sortedItems.length > 0 && (
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#ffedd5] border border-[#f59e0b] text-[11.5px] font-extrabold text-[#9a3412]">
+                  <span className="static-pill px-2.5 py-0.5 bg-[#ffedd5]/85 text-[11.5px] font-extrabold text-[#9a3412]">
                     {searchResult.usedFallbackKeyword
                       ? `已扩展搜索「${searchResult.usedKeyword}」`
                       : `已自动扩至 ${searchResult.usedRadius / 1000}km`}
@@ -726,7 +739,9 @@ export default function RestaurantStageView({
             </div>
           ) : !activeLocation.coords ? (
             <div className="sketch-box bg-[#fffdf9] p-8 my-auto mx-auto max-w-md w-full text-center flex flex-col items-center gap-3.5">
-              <div className="text-4xl">🗺️</div>
+              <div className="w-16 h-16 rounded-2xl bg-[#fef3c7] border border-[#3b2314]/12 shadow-[0_6px_16px_rgba(245,158,11,0.14)] flex items-center justify-center">
+                <MapFoldIcon className="w-9 h-9" />
+              </div>
               <h3 className="text-xl font-black text-[#3b2314]">
                 先告诉我你在哪儿吧！
               </h3>
@@ -752,16 +767,21 @@ export default function RestaurantStageView({
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={handleAmapFallbackClick}
-                  className="sketch-btn bg-white hover:bg-[#fff8eb] px-5 py-2.5 text-[14.5px] no-underline"
+                  className="sketch-btn sketch-btn-soft px-5 py-2.5 text-[14.5px] no-underline inline-flex items-center gap-1.5"
                 >
-                  🧭 直接去高德搜「{food.name}」
+                  <CompassIcon className="w-4 h-4 shrink-0" />
+                  <span>直接去高德搜「{food.name}」</span>
                 </a>
               </div>
             </div>
           ) : searchResult?.error || sortedItems.length === 0 ? (
             <div className="sketch-box bg-[#fffdf9] p-8 my-auto mx-auto max-w-md w-full text-center flex flex-col items-center gap-3.5">
-              <div className="text-4xl">
-                {searchResult?.error ? '📡' : '🔍'}
+              <div className="w-16 h-16 rounded-2xl bg-[#fef3c7] border border-[#3b2314]/12 shadow-[0_6px_16px_rgba(245,158,11,0.14)] flex items-center justify-center">
+                {searchResult?.error ? (
+                  <SignalIcon className="w-9 h-9" />
+                ) : (
+                  <SearchIcon className="w-9 h-9" />
+                )}
               </div>
               <h3 className="text-xl font-black text-[#3b2314]">
                 {searchResult?.error
@@ -776,18 +796,20 @@ export default function RestaurantStageView({
                 <button
                   type="button"
                   onClick={() => setSearchTick((prev) => prev + 1)}
-                  className="sketch-btn bg-[#fde047] hover:bg-[#facc15] px-5 py-2.5 text-[14.5px]"
+                  className="sketch-btn bg-[#fde047] hover:bg-[#facc15] px-5 py-2.5 text-[14.5px] inline-flex items-center gap-1.5"
                 >
-                  🔄 重新搜索
+                  <RefreshIcon className="w-4 h-4 shrink-0" />
+                  <span>重新搜索</span>
                 </button>
                 <a
                   href={amapFallbackSearchUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={handleAmapFallbackClick}
-                  className="sketch-btn bg-white hover:bg-[#fff8eb] px-5 py-2.5 text-[14.5px] no-underline"
+                  className="sketch-btn sketch-btn-soft px-5 py-2.5 text-[14.5px] no-underline inline-flex items-center gap-1.5"
                 >
-                  🧭 去高德直接搜
+                  <CompassIcon className="w-4 h-4 shrink-0" />
+                  <span>去高德直接搜</span>
                 </a>
               </div>
             </div>
@@ -802,14 +824,14 @@ export default function RestaurantStageView({
                       key={item.id}
                       type="button"
                       onClick={() => handleSelectCard(item)}
-                      className={`group w-full text-left rounded-[18px] sm:rounded-[20px] border-[3px] border-[#3b2314] p-2.5 sm:p-3 transition-all duration-150 flex items-center gap-2.5 sm:gap-3.5 cursor-pointer ${
+                      className={`group w-full text-left rounded-[18px] sm:rounded-[20px] border-[2.5px] border-[#3b2314] p-2.5 sm:p-3 transition-all duration-150 flex items-center gap-2.5 sm:gap-3.5 cursor-pointer ${
                         isSelected
-                          ? 'bg-[#fef9c3] shadow-[3px_3px_0px_#3b2314] lg:translate-x-[1px]'
-                          : 'bg-[#fffdf9] shadow-[4px_4px_0px_#3b2314] hover:bg-[#fff8eb] hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[5px_5px_0px_#3b2314]'
+                          ? 'bg-[#fef3c7] shadow-[0_1.5px_0_#3b2314] translate-y-[2px]'
+                          : 'bg-[#fffdf9] shadow-[0_3.5px_0_#3b2314] hover:bg-[#fff8eb] hover:-translate-y-0.5 hover:shadow-[0_5.5px_0_#3b2314] active:translate-y-[2px] active:shadow-[0_1px_0_#3b2314]'
                       }`}
                     >
                       {/* 16:9 完整门店缩略图 */}
-                      <div className="w-24 sm:w-32 aspect-video bg-[#fff8eb] rounded-xl border-2 border-[#3b2314] overflow-hidden shrink-0">
+                      <div className="w-24 sm:w-32 aspect-video bg-[#fff8eb] rounded-xl border border-[#3b2314]/18 overflow-hidden shrink-0">
                         <RestaurantCardThumbnail
                           photoUrl={item.photos[0]}
                           food={food}
@@ -822,17 +844,19 @@ export default function RestaurantStageView({
                           <h4 className="text-[14.5px] sm:text-[16.5px] font-black text-[#3b2314] leading-snug line-clamp-1">
                             {item.name}
                           </h4>
-                          <span className="shrink-0 px-1.5 sm:px-2 py-0.5 rounded-full bg-[#ecfccb] border border-[#3b2314] text-[11px] sm:text-[11.5px] font-black text-[#3f6212]">
+                          <span className="static-pill shrink-0 px-2 py-0.5 bg-[#ecfccb]/90 text-[11px] sm:text-[11.5px] font-black text-[#3f6212]">
                             {formatDistance(item.distanceMeters)}
                           </span>
                         </div>
 
                         <div className="flex flex-wrap items-center gap-x-2 sm:gap-x-2.5 gap-y-0.5 text-[12px] sm:text-[12.5px] font-extrabold">
-                          <span className="text-[#b45309]">
-                            ⭐{' '}
-                            {item.rating !== null
-                              ? `${item.rating.toFixed(1)}`
-                              : '暂无评分'}
+                          <span className="inline-flex items-center gap-1 text-[#b45309]">
+                            <StarIcon className="w-3.5 h-3.5 shrink-0" />
+                            <span>
+                              {item.rating !== null
+                                ? `${item.rating.toFixed(1)}`
+                                : '暂无评分'}
+                            </span>
                           </span>
                           <span className="text-[#9a3412]">
                             {item.cost !== null
@@ -880,7 +904,7 @@ export default function RestaurantStageView({
       {mobileDetailOpen && activeRestaurant && (
         <div
           onClick={() => setMobileDetailOpen(false)}
-          className="fixed inset-0 z-[60] lg:hidden bg-[#3b2314]/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-2.5 sm:p-4 overscroll-contain touch-none"
+          className="fixed inset-0 z-[60] lg:hidden bg-[#3b2314]/50 flex items-end sm:items-center justify-center p-2.5 sm:p-4 overscroll-contain touch-none"
         >
           <div
             onClick={(e) => e.stopPropagation()}

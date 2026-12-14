@@ -32,7 +32,7 @@ export default function GachaShopBackdrop() {
       <svg
         viewBox="0 0 1600 185"
         preserveAspectRatio="none"
-        className="absolute top-0 inset-x-0 w-full h-[120px] md:h-[150px] z-10 opacity-80 blur-[0.4px]"
+        className="absolute top-0 inset-x-0 w-full h-[120px] md:h-[150px] z-10 opacity-75"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >
@@ -87,7 +87,7 @@ export default function GachaShopBackdrop() {
       </svg>
 
       {/* ==================== 3. 左侧背景墙：日式木格花窗 + 垂挂美食暖帘 + 柔光灯笼 + 美食木架 ==================== */}
-      <div className="hidden lg:block absolute left-[2.5%] xl:left-[5%] top-[16%] w-[240px] xl:w-[300px] z-10 opacity-80 blur-[0.5px]">
+      <div className="hidden lg:block absolute left-[2.5%] xl:left-[5%] top-[16%] w-[240px] xl:w-[300px] z-10 opacity-75">
         <svg
           viewBox="0 0 320 450"
           fill="none"
@@ -151,7 +151,7 @@ export default function GachaShopBackdrop() {
       </div>
 
       {/* ==================== 4. 右侧背景墙：对称日式木格花窗 + 美食暖帘 + 柔光灯笼 + 甜点美食木架 ==================== */}
-      <div className="hidden lg:block absolute right-[2.5%] xl:right-[5%] top-[16%] w-[240px] xl:w-[300px] z-10 opacity-80 blur-[0.5px]">
+      <div className="hidden lg:block absolute right-[2.5%] xl:right-[5%] top-[16%] w-[240px] xl:w-[300px] z-10 opacity-75">
         <svg
           viewBox="0 0 320 450"
           fill="none"

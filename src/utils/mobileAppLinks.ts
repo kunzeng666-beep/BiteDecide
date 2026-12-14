@@ -122,9 +122,9 @@ export function buildDianpingAppScheme(restaurantName: string): string {
   return `dianping://searchshoplist?keyword=${encodeURIComponent(restaurantName)}`;
 }
 
-/** 构造大众点评移动端 H5 兜底搜索链接 */
-export function buildDianpingMobileWebUrl(restaurantName: string): string {
-  return `https://m.dianping.com/shoplist/search?keyword=${encodeURIComponent(restaurantName)}`;
+/** 构造大众点评移动端网页兜底链接（旧版 m.dianping.com/shoplist/search 已失效，改用带有效 cityId 的官方搜索页） */
+export function buildDianpingMobileWebUrl(restaurant: RestaurantItem): string {
+  return buildDianpingSearchUrl(restaurant);
 }
 
 /** 构造美团原生 App 搜店 Scheme */
@@ -199,10 +199,20 @@ export function launchRestaurantApp(params: {
       ? buildAmapNavigationUrl(restaurant, originCoords)
       : target === 'dianping'
         ? buildDianpingSearchUrl(restaurant)
-        : buildMeituanSearchUrl(restaurant);
+        : buildMeituanSearchUrl();
 
-  // 1. 桌面端：直接新标签页打开对应网页
+  // 1. 桌面端：美团不跳转，直接提示请用手机搜索；高德与大众点评新标签页打开对应网页
   if (platform === 'desktop') {
+    if (target === 'meituan') {
+      const copied = triggerSilentCopy(restaurant.name);
+      return {
+        mode: 'desktop',
+        copiedName: copied,
+        notice: copied
+          ? `当前电脑端已不支持跳转美团看店，请用手机搜索（已为您复制店名「${restaurant.name}」）。`
+          : '当前电脑端已不支持跳转美团看店，请用手机搜索。',
+      };
+    }
     window.open(webUrl, '_blank', 'noopener,noreferrer');
     return {
       mode: 'desktop',
@@ -253,7 +263,7 @@ export function launchRestaurantApp(params: {
         : buildMeituanAppScheme(restaurant.name);
 
   const mobileFallbackUrl =
-    target === 'dianping' ? buildDianpingMobileWebUrl(restaurant.name) : webUrl;
+    target === 'dianping' ? buildDianpingMobileWebUrl(restaurant) : webUrl;
 
   openSchemeWithFallback(schemeUrl, mobileFallbackUrl);
 

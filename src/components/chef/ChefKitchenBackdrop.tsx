@@ -43,7 +43,7 @@ export default function ChefKitchenBackdrop() {
       <svg
         viewBox="0 0 1600 175"
         preserveAspectRatio="none"
-        className="absolute top-0 inset-x-0 w-full h-[115px] md:h-[145px] z-10 opacity-80 blur-[0.4px]"
+        className="absolute top-0 inset-x-0 w-full h-[115px] md:h-[145px] z-10 opacity-75"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >
@@ -113,7 +113,7 @@ export default function ChefKitchenBackdrop() {
       </svg>
 
       {/* ==================== 3. 左侧背景墙：木牌菜单 + 挂墙厨具架 ==================== */}
-      <div className="hidden lg:block absolute left-[2%] xl:left-[4%] top-[18%] w-[210px] xl:w-[250px] z-10 opacity-75 blur-[0.45px]">
+      <div className="hidden lg:block absolute left-[2%] xl:left-[4%] top-[18%] w-[210px] xl:w-[250px] z-10 opacity-70">
         <svg
           viewBox="0 0 260 390"
           fill="none"
@@ -200,7 +200,7 @@ export default function ChefKitchenBackdrop() {
       </div>
 
       {/* ==================== 4. 右侧背景墙：实木调味罐与碗碟置物架 ==================== */}
-      <div className="hidden lg:block absolute right-[2%] xl:right-[4%] top-[19%] w-[210px] xl:w-[250px] z-10 opacity-75 blur-[0.45px]">
+      <div className="hidden lg:block absolute right-[2%] xl:right-[4%] top-[19%] w-[210px] xl:w-[250px] z-10 opacity-70">
         <svg
           viewBox="0 0 260 390"
           fill="none"

@@ -235,14 +235,14 @@ export default function OptionImageCard({
     <button
       type="button"
       onClick={() => onSelect(option)}
-      className={`group text-left rounded-2xl border-[3px] border-[#3b2314] overflow-hidden cursor-pointer transition-all duration-150 flex flex-col ${
+      className={`group text-left rounded-2xl border-[2.5px] border-[#3b2314] overflow-hidden cursor-pointer transition-all duration-150 flex flex-col ${
         selected
-          ? 'bg-[#fde68a] shadow-[2px_2px_0px_#3b2314] translate-x-[2px] translate-y-[2px]'
-          : 'bg-[#fffdf9] shadow-[4px_4px_0px_#3b2314] hover:-translate-x-[2px] hover:-translate-y-[2px] hover:shadow-[6px_6px_0px_#3b2314] hover:bg-[#fff9eb] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_#3b2314]'
+          ? 'bg-[#fde68a] shadow-[0_1.5px_0_#3b2314] translate-y-[2px]'
+          : 'bg-[#fffdf9] shadow-[0_3.5px_0_#3b2314] hover:-translate-y-0.5 hover:shadow-[0_5.5px_0_#3b2314] hover:bg-[#fff8eb] active:translate-y-[2px] active:shadow-[0_1px_0_#3b2314]'
       }`}
     >
       {/* 选项图片区（与 16:9 插画严格同比例适配，防止在任意屏幕宽度下出现裁切缺损） */}
-      <div className="w-full aspect-video bg-[#fff8eb] border-b-[2.5px] border-[#3b2314] overflow-hidden relative">
+      <div className="w-full aspect-video bg-[#fff8eb] border-b-[1.5px] border-[#3b2314]/20 overflow-hidden relative">
         {!imgError && option.image ? (
           <img
             src={option.image}

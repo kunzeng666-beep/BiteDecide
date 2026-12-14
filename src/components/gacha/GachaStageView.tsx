@@ -2,6 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { FOOD_ITEMS, GACHA_COLORS } from '../../data/foods';
 import type { FoodItem } from '../../types/food';
 import GachaIllustration from '../illustrations/GachaIllustration';
+import {
+  CapsuleIcon,
+  RefreshIcon,
+  SparkleIcon,
+  StarIcon,
+} from '../shared/AppIcons';
 import BrandIcon from '../shared/BrandIcon';
 import FoodImagePlaceholder from '../shared/FoodImagePlaceholder';
 import GachaShopBackdrop from './GachaShopBackdrop';
@@ -108,9 +114,9 @@ export default function GachaStageView({ onConfirmFood }: GachaStageViewProps) {
             }}
           />
 
-          {/* 扭蛋机本体（粗黑描边 + 鲜艳纯色，从柔焦背景中跳脱而出） */}
+          {/* 扭蛋机本体（粗黑描边 + 鲜艳纯色，避免包裹动画层使用 CSS drop-shadow 触发逐帧重绘） */}
           <div
-            className={`relative z-20 -mb-5 sm:-mb-7 drop-shadow-[0_14px_24px_rgba(59,35,20,0.16)] ${
+            className={`relative z-20 -mb-5 sm:-mb-7 ${
               phase === 'rolling' ? 'gacha-spinning gacha-machine-shaking' : ''
             }`}
           >
@@ -319,7 +325,7 @@ export default function GachaStageView({ onConfirmFood }: GachaStageViewProps) {
               onClick={() => startGachaSequence()}
               className="sketch-btn bg-[#fde047] hover:bg-[#facc15] px-8 sm:px-11 py-3 sm:py-3.5 text-lg sm:text-xl flex items-center gap-2 sm:gap-2.5 disabled:opacity-60"
             >
-              <span>🎲</span>
+              <CapsuleIcon className="w-6 h-6 shrink-0" />
               <span>
                 {phase === 'idle' || phase === 'revealed'
                   ? '拧一下！'
@@ -384,10 +390,19 @@ export default function GachaStageView({ onConfirmFood }: GachaStageViewProps) {
                   className="w-40 h-40 rounded-full border-4 border-[#3b2314]"
                   style={{ backgroundColor: '#FDE68A' }}
                 />
-                <span className="absolute -top-12 -left-10 text-3xl">✨</span>
-                <span className="absolute -top-10 -right-12 text-3xl">⭐</span>
-                <span className="absolute -bottom-10 -left-12 text-3xl">🎉</span>
-                <span className="absolute -bottom-12 -right-10 text-3xl">✨</span>
+                <SparkleIcon
+                  className="absolute -top-12 -left-10 w-8 h-8"
+                  accent="#F59E0B"
+                />
+                <StarIcon className="absolute -top-10 -right-12 w-8 h-8" />
+                <SparkleIcon
+                  className="absolute -bottom-10 -left-12 w-7 h-7"
+                  accent="#EF5B44"
+                />
+                <SparkleIcon
+                  className="absolute -bottom-12 -right-10 w-7 h-7"
+                  accent="#FDE047"
+                />
               </div>
 
               <div className="animate-shell-top absolute">
@@ -440,13 +455,13 @@ export default function GachaStageView({ onConfirmFood }: GachaStageViewProps) {
               type="button"
               onClick={() => setPhase('idle')}
               title="关闭"
-              className="absolute -top-3 -right-3 sm:-top-3.5 sm:-right-3.5 z-10 w-8 h-8 sm:w-9 sm:h-9 rounded-full border-[3px] border-[#3b2314] shadow-[2px_2px_0px_#3b2314] bg-[#fff8eb] hover:bg-[#fde68a] font-black text-sm flex items-center justify-center cursor-pointer transition-colors"
+              className="absolute -top-3 -right-3 sm:-top-3.5 sm:-right-3.5 z-10 w-8 h-8 sm:w-9 sm:h-9 rounded-full border-[2.5px] border-[#3b2314] shadow-[0_2.5px_0_#3b2314] bg-[#fff1d6] hover:bg-[#fde68a] hover:-translate-y-0.5 hover:shadow-[0_4px_0_#3b2314] active:translate-y-[1.5px] active:shadow-[0_1px_0_#3b2314] font-black text-sm flex items-center justify-center cursor-pointer transition-all"
             >
               ✕
             </button>
 
             {/* 美食图片框：与 16:9 美食插画严格同比例适配，完整呈现蒸汽与餐盘 */}
-            <div className="w-full aspect-video bg-[#fff8eb] rounded-2xl border-[3px] border-[#3b2314] overflow-hidden relative">
+            <div className="w-full aspect-video bg-[#fff8eb] rounded-2xl border border-[#3b2314]/14 overflow-hidden relative">
               {!imgError && pickedFood.visual.image ? (
                 <img
                   src={pickedFood.visual.image}
@@ -485,9 +500,9 @@ export default function GachaStageView({ onConfirmFood }: GachaStageViewProps) {
               <button
                 type="button"
                 onClick={handleExcludeAndReroll}
-                className="sketch-btn bg-white hover:bg-[#fff8eb] py-2.5 sm:py-3 px-4 sm:px-5 text-[15px] sm:text-base flex items-center justify-center gap-1.5 whitespace-nowrap"
+                className="sketch-btn sketch-btn-soft py-2.5 sm:py-3 px-5 text-[15px] sm:text-base flex items-center justify-center gap-1.5 whitespace-nowrap"
               >
-                <span>🔄</span>
+                <RefreshIcon className="w-4 h-4 shrink-0" />
                 <span>换一个</span>
               </button>
             </div>

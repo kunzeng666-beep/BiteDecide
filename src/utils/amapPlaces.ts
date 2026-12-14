@@ -683,15 +683,87 @@ export function buildAmapSearchFallbackUrl(keyword: string): string {
   return `https://uri.amap.com/search?keyword=${encodeURIComponent(keyword)}&callnative=1&src=BiteDecide`;
 }
 
-/** 构造大众点评搜店链接 */
-export function buildDianpingSearchUrl(restaurant: RestaurantItem): string {
-  const query = restaurant.cityName
-    ? `${restaurant.cityName} ${restaurant.name}`
-    : restaurant.name;
-  return `https://www.dianping.com/search/keyword/0/0_${encodeURIComponent(query)}`;
+/**
+ * 大众点评 PC 端搜索路由 `/search/keyword/<cityId>/0_<关键词>` 必须传入有效的非零 cityId，
+ * 传入 `0` 会被直接 302 重定向至首页并丢弃关键词。此处覆盖全国主要直辖市、省会及热门城市。
+ */
+const DIANPING_CITY_ID_MAP: Record<string, number> = {
+  上海: 1,
+  北京: 2,
+  杭州: 3,
+  广州: 4,
+  南京: 5,
+  苏州: 6,
+  深圳: 7,
+  成都: 8,
+  重庆: 9,
+  天津: 10,
+  宁波: 11,
+  扬州: 12,
+  无锡: 13,
+  福州: 14,
+  厦门: 15,
+  武汉: 16,
+  西安: 17,
+  沈阳: 18,
+  大连: 19,
+  青岛: 21,
+  济南: 22,
+  海口: 23,
+  石家庄: 24,
+  太原: 35,
+  呼和浩特: 47,
+  长春: 70,
+  哈尔滨: 79,
+  合肥: 110,
+  南昌: 134,
+  郑州: 160,
+  珠海: 206,
+  佛山: 208,
+  东莞: 219,
+  南宁: 221,
+  三亚: 235,
+  贵阳: 258,
+  昆明: 267,
+  香港: 341,
+  澳门: 342,
+  长沙: 344,
+  拉萨: 345,
+  兰州: 361,
+  西宁: 374,
+  银川: 381,
+  乌鲁木齐: 387,
+};
+
+function resolveDianpingCityId(cityName: string): number | null {
+  const normalized = cityName
+    .trim()
+    .replace(/(特别行政区|市|地区)$/u, '');
+  if (!normalized) return null;
+  return DIANPING_CITY_ID_MAP[normalized] ?? null;
 }
 
-/** 构造美团搜店链接 */
-export function buildMeituanSearchUrl(restaurant: RestaurantItem): string {
-  return `https://www.meituan.com/s/${encodeURIComponent(restaurant.name)}/`;
+/** 构造大众点评搜店链接（按餐厅所在城市匹配有效 cityId，避免 cityId=0 被重定向回首页） */
+export function buildDianpingSearchUrl(restaurant: RestaurantItem): string {
+  const cleanName = restaurant.name.replace(/[/\\]+/g, ' ').trim();
+  const matchedCityId = resolveDianpingCityId(restaurant.cityName);
+
+  if (matchedCityId !== null) {
+    return `https://www.dianping.com/search/keyword/${matchedCityId}/0_${encodeURIComponent(cleanName)}`;
+  }
+
+  // 未命中小城市时仍使用有效 cityId=1，并在关键词中带上城市名确保直达搜索页而非首页
+  const fallbackQuery = restaurant.cityName
+    ? `${restaurant.cityName} ${cleanName}`
+    : cleanName;
+  return `https://www.dianping.com/search/keyword/1/0_${encodeURIComponent(fallbackQuery)}`;
+}
+
+/**
+ * 构造美团网页端入口链接：
+ * 美团已下线 PC 端 `/s/<关键词>/` 网页搜店路由（访问会 301 跳转至 /error/404），
+ * 故桌面端与网页兜底统一跳转美团官方首页（HTTP 200），并配合自动复制店名引导。
+ */
+export function buildMeituanSearchUrl(): string {
+  return 'https://www.meituan.com/';
 }

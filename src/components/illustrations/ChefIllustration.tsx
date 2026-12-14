@@ -22,7 +22,7 @@ export default function ChefIllustration({
       viewBox="0 0 280 270"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={`${sizeClass} shrink-0 drop-shadow-[0_10px_20px_rgba(59,35,20,0.08)] ${
+      className={`${sizeClass} shrink-0 ${
         cooking ? 'chef-cooking' : ''
       }`}
     >
