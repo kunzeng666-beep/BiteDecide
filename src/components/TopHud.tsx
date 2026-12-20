@@ -62,10 +62,10 @@ export default function TopHud({ visible, onEnvLoaded }: TopHudProps) {
   return (
     <header
       aria-hidden={!visible}
-      className={`fixed top-0 inset-x-0 z-30 px-3 sm:px-5 lg:px-7 pt-3 sm:pt-4 lg:py-5 flex flex-col items-center gap-2 lg:flex-row lg:items-start lg:justify-between pointer-events-none transition-all duration-300 ${
+      className={`fixed top-0 inset-x-0 z-30 px-3 sm:px-5 lg:px-7 pt-3 sm:pt-4 lg:py-5 flex flex-col items-center gap-2 lg:flex-row lg:items-start lg:justify-between pointer-events-none transition-all ${
         visible
-          ? 'opacity-100 translate-y-0 visible'
-          : 'opacity-0 -translate-y-5 invisible'
+          ? 'duration-250 opacity-100 translate-y-0 visible'
+          : 'duration-120 opacity-0 -translate-y-4 invisible'
       }`}
     >
       {/* 正上方：一锤定食无框杂志感字标（去粗框去硬影，柔和半透明护底自然跨过分屏中线） */}

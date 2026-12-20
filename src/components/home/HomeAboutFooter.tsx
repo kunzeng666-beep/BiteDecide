@@ -11,7 +11,7 @@ import {
   WeatherIcon,
 } from '../shared/AppIcons';
 import BrandIcon from '../shared/BrandIcon';
-import FoodImagePlaceholder from '../shared/FoodImagePlaceholder';
+import WarmImage from '../shared/WarmImage';
 
 interface HomeAboutFooterProps {
   onEnterChef: () => void;
@@ -85,26 +85,17 @@ function pickRandomShowcaseDishes(count = 3): FoodItem[] {
 }
 
 function ShowcaseDishCard({ dish, tilt }: { dish: FoodItem; tilt: string }) {
-  const [imgError, setImgError] = useState(false);
-
   return (
     <div
       className={`sketch-box bg-[#fffdf9] p-1.5 sm:p-2.5 ${tilt}`}
     >
       <div className="w-full aspect-video bg-[#fff8eb] rounded-xl border border-[#3b2314]/12 overflow-hidden">
-        {!imgError && dish.visual.image ? (
-          <img
-            src={dish.visual.image}
-            alt={dish.name}
-            loading="lazy"
-            decoding="async"
-            draggable={false}
-            onError={() => setImgError(true)}
-            className="w-full h-full object-cover object-center"
-          />
-        ) : (
-          <FoodImagePlaceholder compact />
-        )}
+        <WarmImage
+          src={dish.visual.image}
+          alt={dish.name}
+          compact
+          loading="lazy"
+        />
       </div>
       <div className="pt-1.5 sm:pt-2 pb-0.5 text-center text-[12px] sm:text-[13.5px] font-black text-[#3b2314] truncate">
         {dish.name}

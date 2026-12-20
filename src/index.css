@@ -370,7 +370,8 @@
 }
 
 .animate-capsule-drop {
-  animation: capsuleDropBounce 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+  animation: capsuleDropBounce 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-shell-top {
@@ -559,13 +560,32 @@
 
 @keyframes shimmerSlide {
   0% {
-    transform: translateX(-100%);
+    transform: translate3d(-100%, 0, 0);
   }
   100% {
-    transform: translateX(100%);
+    transform: translate3d(100%, 0, 0);
   }
 }
 
 .animate-shimmer {
+  will-change: transform;
   animation: shimmerSlide 1.35s ease-in-out infinite;
+}
+
+/* 图片加载中的极简餐盖轻盈呼吸微动效 */
+@keyframes warmClocheBreath {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(0.96);
+    opacity: 0.78;
+  }
+  50% {
+    transform: translate3d(0, -3px, 0) scale(1.03);
+    opacity: 1;
+  }
+}
+
+.animate-cloche-breath {
+  will-change: transform, opacity;
+  animation: warmClocheBreath 1.4s ease-in-out infinite;
 }

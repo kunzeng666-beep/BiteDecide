@@ -8,6 +8,7 @@ import type {
   QuestionOption,
 } from '../../types/question';
 import type { EnvironmentContextData } from '../../utils/amapWeather';
+import { preloadImageUrls } from '../../utils/imageCache';
 import {
   recommendFoods,
   type ChefAnswers,
@@ -16,7 +17,7 @@ import {
 import ChefIllustration from '../illustrations/ChefIllustration';
 import { RefreshIcon, SkilletIcon } from '../shared/AppIcons';
 import BrandIcon from '../shared/BrandIcon';
-import FoodImagePlaceholder from '../shared/FoodImagePlaceholder';
+import WarmImage from '../shared/WarmImage';
 import ChefKitchenBackdrop from './ChefKitchenBackdrop';
 import OptionImageCard from './OptionImageCard';
 
@@ -50,21 +51,13 @@ function FoodPhotoFrame({
   food: FoodItem;
   compact?: boolean;
 }) {
-  const [imgError, setImgError] = useState(false);
-
-  if (!imgError && food.visual.image) {
-    return (
-      <img
-        src={food.visual.image}
-        alt={food.name}
-        decoding="async"
-        draggable={false}
-        onError={() => setImgError(true)}
-        className="w-full h-full object-cover object-center"
-      />
-    );
-  }
-  return <FoodImagePlaceholder compact={compact} />;
+  return (
+    <WarmImage
+      src={food.visual.image}
+      alt={food.name}
+      compact={compact}
+    />
+  );
 }
 
 export default function ChefStageView({
@@ -98,6 +91,14 @@ export default function ChefStageView({
     return () => clearPendingTimer();
   }, []);
 
+  // 静默预加载下一道题的 4 张选项图，减少切题时的等待感
+  useEffect(() => {
+    if (phase !== 'asking') return;
+    const nextQuestion = questions[stepIndex + 1];
+    if (!nextQuestion) return;
+    preloadImageUrls(nextQuestion.options.map((opt) => opt.image));
+  }, [phase, questions, stepIndex]);
+
   const currentQuestion = questions[stepIndex];
   const activeResult = recommendations[activeIndex] ?? null;
 
@@ -121,12 +122,13 @@ export default function ChefStageView({
       return;
     }
 
-    // 第 4 题选完：短暂掌勺过渡后自动算分出菜
+    // 第 4 题选完：先算好本批推荐并在掌勺 600ms 过渡期间提前预加载 3 张菜品图
     const completeAnswers = nextAnswers as ChefAnswers;
+    const batch = recommendFoods(completeAnswers, envContext, { limit: 3 });
+    preloadImageUrls(batch.map((r) => r.food.visual.image));
     timerRef.current = window.setTimeout(() => {
       setPhase('cooking');
       timerRef.current = window.setTimeout(() => {
-        const batch = recommendFoods(completeAnswers, envContext, { limit: 3 });
         setRecommendations(batch);
         setActiveIndex(0);
         setExcludedNames([]);
@@ -220,78 +222,76 @@ export default function ChefStageView({
 
   return (
     <div className="relative w-full h-full flex items-start justify-center overflow-y-auto overflow-x-hidden">
-      {/* 1. 全屏柔焦暖心小馆背景 */}
+      {/* 1. 全屏精品暖心小馆展台背景 */}
       <ChefKitchenBackdrop />
 
-      {/* 2. 前景主互动区：使用 my-auto 保证高屏垂直居中、矮屏/手机从顶顺滑滚动不裁顶 */}
+      {/* 2. 前景主互动区：桌面端左侧厨师列用 lg:sticky lg:top-0 lg:h-[100dvh] 绝对锁死坐标，绝不随右侧问答/掌勺/结果高度变化发生 1px 位移；移动端顶部固定锚定 */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative z-20 my-auto w-full max-w-[1140px] px-3.5 sm:px-6 lg:px-8 pt-15 sm:pt-18 pb-5 lg:py-6 flex flex-col lg:flex-row items-center lg:items-end justify-center gap-3.5 sm:gap-5 lg:gap-10"
+        className="relative z-20 w-full max-w-[1140px] px-3.5 sm:px-6 lg:px-8 pt-16 sm:pt-18 pb-6 lg:py-0 flex flex-col lg:flex-row items-center lg:items-start justify-start lg:justify-center gap-3.5 sm:gap-5 lg:gap-10"
       >
-        {/* ==================== 小厨师 + 对话气泡（窄屏左厨右气泡紧凑横排，宽屏上气泡下厨师） ==================== */}
-        <div className="flex flex-row lg:flex-col items-center shrink-0 w-full max-w-[520px] lg:w-[min(360px,34vw)] gap-2.5 sm:gap-3.5 lg:gap-0">
-          {/* 小厨师对话气泡（轻柔纸面气泡，不与按钮形态冲突） */}
-          <div
-            key={bubbleKey}
-            className={`order-2 lg:order-1 animate-pop-in relative flex-1 lg:flex-initial lg:w-full lg:max-w-[360px] lg:mb-3 bg-[#fffdf9]/95 border-[1.5px] border-[#3b2314]/18 shadow-[0_10px_26px_-8px_rgba(59,35,20,0.1)] rounded-[22px] lg:rounded-[24px] px-3.5 py-2.5 sm:px-5 sm:py-3.5 lg:py-4 flex flex-col justify-center ${
-              phase === 'result'
-                ? 'min-h-[76px] sm:min-h-[92px] lg:min-h-[126px]'
-                : 'min-h-[68px] sm:min-h-[80px] lg:min-h-[84px]'
-            }`}
-          >
-            <p className="text-[14px] sm:text-[15.5px] lg:text-[17px] font-black leading-[1.45] text-[#3b2314]">
-              {bubbleMessage}
-            </p>
-
-            {/* 窄屏/移动端：向左指向小厨师的尖角 */}
-            <svg
-              width="14"
-              height="24"
-              viewBox="0 0 14 24"
-              fill="none"
-              className="lg:hidden absolute -left-[12px] top-1/2 -translate-y-1/2 pointer-events-none"
+        {/* ==================== 小厨师 + 对话气泡（宽屏锁定在 100dvh 固定视口列中，气泡向上生长不压厨师） ==================== */}
+        <div className="flex flex-row lg:flex-col items-center lg:justify-center shrink-0 w-full max-w-[520px] lg:w-[min(360px,34vw)] min-h-[112px] sm:min-h-[142px] lg:min-h-0 lg:h-[100dvh] lg:sticky lg:top-0 gap-2.5 sm:gap-3.5 lg:gap-0">
+          {/* 桌面端固定高度气泡槽：气泡紧贴底缘向上延展，无论文案长短都不会下推小厨师 */}
+          <div className="order-2 lg:order-1 flex-1 lg:flex-none lg:w-full lg:max-w-[360px] lg:h-[156px] lg:mb-3 flex items-center lg:items-end">
+            <div
+              key={bubbleKey}
+              className="animate-pop-in relative w-full bg-[#fffdf9]/95 border-[1.5px] border-[#3b2314]/18 shadow-[0_10px_26px_-8px_rgba(59,35,20,0.1)] rounded-[22px] lg:rounded-[24px] px-3.5 py-2.5 sm:px-5 sm:py-3.5 lg:py-4 min-h-[72px] sm:min-h-[84px] lg:min-h-[86px] flex flex-col justify-center"
             >
-              <path
-                d="M14 3 L2 12 L14 21"
-                fill="#FFFDF9"
-                stroke="rgba(59, 35, 20, 0.18)"
-                strokeWidth="1.8"
-                strokeLinejoin="round"
-              />
-              <line
-                x1="14"
-                y1="4"
-                x2="14"
-                y2="20"
-                stroke="#FFFDF9"
-                strokeWidth="3"
-              />
-            </svg>
+              <p className="text-[14px] sm:text-[15.5px] lg:text-[17px] font-black leading-[1.45] text-[#3b2314]">
+                {bubbleMessage}
+              </p>
 
-            {/* 宽屏桌面：底部指向小厨师的尖角 */}
-            <svg
-              width="28"
-              height="16"
-              viewBox="0 0 28 16"
-              fill="none"
-              className="hidden lg:block absolute -bottom-[14px] left-1/2 -translate-x-1/2 pointer-events-none"
-            >
-              <path
-                d="M3 0 L14 13 L25 0"
-                fill="#FFFDF9"
-                stroke="rgba(59, 35, 20, 0.18)"
-                strokeWidth="1.8"
-                strokeLinejoin="round"
-              />
-              <line
-                x1="4.5"
-                y1="0"
-                x2="23.5"
-                y2="0"
-                stroke="#FFFDF9"
-                strokeWidth="3"
-              />
-            </svg>
+              {/* 窄屏/移动端：向左指向小厨师的尖角 */}
+              <svg
+                width="14"
+                height="24"
+                viewBox="0 0 14 24"
+                fill="none"
+                className="lg:hidden absolute -left-[12px] top-1/2 -translate-y-1/2 pointer-events-none"
+              >
+                <path
+                  d="M14 3 L2 12 L14 21"
+                  fill="#FFFDF9"
+                  stroke="rgba(59, 35, 20, 0.18)"
+                  strokeWidth="1.8"
+                  strokeLinejoin="round"
+                />
+                <line
+                  x1="14"
+                  y1="4"
+                  x2="14"
+                  y2="20"
+                  stroke="#FFFDF9"
+                  strokeWidth="3"
+                />
+              </svg>
+
+              {/* 宽屏桌面：底部指向小厨师的尖角 */}
+              <svg
+                width="28"
+                height="16"
+                viewBox="0 0 28 16"
+                fill="none"
+                className="hidden lg:block absolute -bottom-[14px] left-1/2 -translate-x-1/2 pointer-events-none"
+              >
+                <path
+                  d="M3 0 L14 13 L25 0"
+                  fill="#FFFDF9"
+                  stroke="rgba(59, 35, 20, 0.18)"
+                  strokeWidth="1.8"
+                  strokeLinejoin="round"
+                />
+                <line
+                  x1="4.5"
+                  y1="0"
+                  x2="23.5"
+                  y2="0"
+                  stroke="#FFFDF9"
+                  strokeWidth="3"
+                />
+              </svg>
+            </div>
           </div>
 
           {/* 柔和暖光聚光底晕 + 小厨师立绘 */}
@@ -303,7 +303,7 @@ export default function ChefStageView({
                   'radial-gradient(circle, rgba(255,253,245,0.85) 0%, rgba(254,232,165,0.4) 48%, rgba(255,248,235,0) 74%)',
               }}
             />
-            <div className="relative z-10 lg:-mb-3">
+            <div className="relative z-10">
               <ChefIllustration
                 size="large"
                 showHalo={false}
@@ -314,15 +314,15 @@ export default function ChefStageView({
         </div>
 
         {/* ==================== 右侧：4 步图文问答 / 掌勺过渡 / 推荐结果 ==================== */}
-        <div className="w-full max-w-[520px] flex flex-col justify-center">
+        <div className="w-full max-w-[520px] lg:min-h-[100dvh] lg:py-6 flex flex-col justify-center">
           {/* ---------- 阶段 A：4 步图文选项卡片 ---------- */}
           {phase === 'asking' && currentQuestion && (
             <div
               key={currentQuestion.id}
               className="sketch-box p-3.5 sm:p-5 lg:p-6 bg-[#fffdf9] animate-pop-in"
             >
-              {/* 顶部步骤进度条 + 上一题返回 */}
-              <div className="flex items-center justify-between gap-3 sm:gap-4 mb-3 sm:mb-4">
+              {/* 顶部步骤进度条 + 上一题返回（固定最小高度，避免第 1→2 题出现按钮时高度跳动） */}
+              <div className="flex items-center justify-between gap-3 sm:gap-4 mb-3 sm:mb-4 min-h-[30px]">
                 <div className="flex items-center gap-1.5 sm:gap-2 flex-1">
                   {questions.map((q, idx) => {
                     const isDone = idx < stepIndex;

@@ -39,7 +39,7 @@ import {
   SignalIcon,
   StarIcon,
 } from '../shared/AppIcons';
-import FoodImagePlaceholder from '../shared/FoodImagePlaceholder';
+import WarmImage from '../shared/WarmImage';
 import RestaurantBackdrop from './RestaurantBackdrop';
 import RestaurantDetailPanel from './RestaurantDetailPanel';
 
@@ -99,33 +99,27 @@ function RestaurantCardThumbnail({
   food: FoodItem;
 }) {
   const [photoFailed, setPhotoFailed] = useState(false);
-  const [foodFailed, setFoodFailed] = useState(false);
 
   if (photoUrl && !photoFailed) {
     return (
-      <img
+      <WarmImage
         src={photoUrl}
         alt=""
-        decoding="async"
-        draggable={false}
+        compact
+        loading="lazy"
         onError={() => setPhotoFailed(true)}
-        className="w-full h-full object-cover object-center"
       />
     );
   }
-  if (!foodFailed && food.visual.image) {
-    return (
-      <img
-        src={food.visual.image}
-        alt={food.name}
-        decoding="async"
-        draggable={false}
-        onError={() => setFoodFailed(true)}
-        className="w-full h-full object-cover object-center"
-      />
-    );
-  }
-  return <FoodImagePlaceholder compact />;
+
+  return (
+    <WarmImage
+      src={food.visual.image}
+      alt={food.name}
+      compact
+      loading="lazy"
+    />
+  );
 }
 
 function buildInitialLocation(
@@ -203,6 +197,28 @@ export default function RestaurantStageView({
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  // 移动端详情抽屉打开时支持 Esc 键关闭，且视口切回宽屏（≥1024px）时自动收起避免阻塞底层交互
+  useEffect(() => {
+    if (!mobileDetailOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setMobileDetailOpen(false);
+      }
+    };
+    const handleResize = () => {
+      if (window.innerWidth >= 1024) {
+        setMobileDetailOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('resize', handleResize);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [mobileDetailOpen]);
 
   // 地名联想（300ms 防抖 + 实时加载态反馈）
   useEffect(() => {
@@ -430,8 +446,12 @@ export default function RestaurantStageView({
       {/* 1. 全屏柔焦暖系手绘街区背景 */}
       <RestaurantBackdrop />
 
-      {/* 2. 前景主体容器（窄屏允许整页顺滑滚动，宽屏锁定双栏各自独立滚动） */}
-      <div className="relative z-10 w-full max-w-[1160px] mx-auto px-3 sm:px-6 pt-3 sm:pt-5 pb-5 lg:pb-4 lg:flex-1 lg:min-h-0 flex flex-col gap-2.5 sm:gap-3.5">
+      {/* 2. 前景主体容器（窄屏允许整页顺滑滚动，宽屏锁定双栏各自独立滚动；抽屉展开时隔离底层焦点） */}
+      <div
+        aria-hidden={mobileDetailOpen}
+        inert={mobileDetailOpen}
+        className="relative z-10 w-full max-w-[1160px] mx-auto px-3 sm:px-6 pt-3 sm:pt-5 pb-5 lg:pb-4 lg:flex-1 lg:min-h-0 flex flex-col gap-2.5 sm:gap-3.5"
+      >
         {/* ---------- 顶部导航栏 + 锁定美食展示 ---------- */}
         <header className="relative z-20 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-2 sm:gap-2.5">
@@ -514,7 +534,7 @@ export default function RestaurantStageView({
                         setShowDropdown(true);
                       }
                     }}
-                    placeholder="切换位置：搜附近地点"
+                    placeholder="搜附近商圈/地点"
                     className="w-full h-9 sm:h-10 pl-3.5 pr-8 sm:pl-4 sm:pr-9 rounded-full border-[1.5px] border-[#3b2314]/25 bg-[#fffaf0] focus:bg-white focus:border-[#3b2314] focus:outline-none text-[13px] sm:text-[13.5px] font-bold text-[#3b2314] placeholder:text-[#9c7858] transition-colors"
                   />
                   {locationQuery && (
@@ -900,23 +920,44 @@ export default function RestaurantStageView({
         </div>
       </div>
 
-      {/* 移动端：点击卡片弹出完整餐厅详情抽屉（锁定底层滚动，禁止滑动穿透到后方餐厅列表） */}
+      {/* 移动端：点击卡片弹出完整餐厅详情抽屉（顶栏常驻关闭按钮 + 内部独立防横向溢出滚动，禁止滑动穿透到后方餐厅列表） */}
       {mobileDetailOpen && activeRestaurant && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${activeRestaurant.name} 门店详情`}
           onClick={() => setMobileDetailOpen(false)}
           className="fixed inset-0 z-[60] lg:hidden bg-[#3b2314]/50 flex items-end sm:items-center justify-center p-2.5 sm:p-4 overscroll-contain touch-none"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[440px] max-h-[90dvh] overflow-y-auto overscroll-contain touch-pan-y pt-3.5 px-1.5 pb-1.5"
+            className="w-full max-w-[440px] max-h-[88dvh] flex flex-col rounded-[22px] bg-[#fffdf9] border-[1.5px] border-[#3b2314]/18 shadow-[0_14px_36px_rgba(59,35,20,0.22)] overflow-hidden"
           >
-            <RestaurantDetailPanel
-              key={`mobile-${activeRestaurant.id}`}
-              restaurant={activeRestaurant}
-              food={food}
-              originCoords={activeLocation.coords}
-              onClose={() => setMobileDetailOpen(false)}
-            />
+            {/* 固定顶栏：无论下方详细信息展开多长、滚到多底，关闭按钮始终触手可及，且无负偏移绝不横向溢出 */}
+            <div className="shrink-0 flex items-center justify-between gap-2.5 px-4 py-2.5 bg-[#fffaf0] border-b border-[#3b2314]/10">
+              <span className="text-[13.5px] font-black text-[#3b2314] truncate">
+                门店详情
+              </span>
+              <button
+                type="button"
+                onClick={() => setMobileDetailOpen(false)}
+                title="关闭详情"
+                aria-label="关闭门店详情"
+                className="shrink-0 w-8 h-8 rounded-full border-[2px] border-[#3b2314] shadow-[0_2px_0_#3b2314] bg-[#fff1d6] hover:bg-[#fde68a] font-black text-xs text-[#3b2314] flex items-center justify-center cursor-pointer transition-all active:translate-y-[1px] active:shadow-none"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y">
+              <RestaurantDetailPanel
+                key={`mobile-${activeRestaurant.id}`}
+                restaurant={activeRestaurant}
+                food={food}
+                originCoords={activeLocation.coords}
+                embedded
+              />
+            </div>
           </div>
         </div>
       )}

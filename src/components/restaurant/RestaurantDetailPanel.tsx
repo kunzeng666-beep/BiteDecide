@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { Fragment, useEffect, useRef, useState, type MouseEvent } from 'react';
 import type { FoodItem } from '../../types/food';
 import type { RestaurantItem } from '../../types/restaurant';
 import {
@@ -24,13 +24,15 @@ import {
   PinIcon,
   StarIcon,
 } from '../shared/AppIcons';
-import FoodImagePlaceholder from '../shared/FoodImagePlaceholder';
+import WarmImage from '../shared/WarmImage';
 
 interface RestaurantDetailPanelProps {
   restaurant: RestaurantItem;
   food: FoodItem;
   originCoords: GeoCoords | null;
   onClose?: () => void;
+  /** 嵌入外层滚动抽屉时隐藏外框阴影与绝对定位关闭按钮，避免横向溢出 */
+  embedded?: boolean;
 }
 
 /** 高德地图 App 风格矢量小图标 */
@@ -216,11 +218,11 @@ export default function RestaurantDetailPanel({
   food,
   originCoords,
   onClose,
+  embedded = false,
 }: RestaurantDetailPanelProps) {
   const [photoIndex, setPhotoIndex] = useState(0);
   const [loadedPhotoUrls, setLoadedPhotoUrls] = useState<string[]>([]);
   const [failedPhotoUrls, setFailedPhotoUrls] = useState<string[]>([]);
-  const [foodImgFailed, setFoodImgFailed] = useState(false);
   const [detailsExpanded, setDetailsExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
   const [launchNotice, setLaunchNotice] = useState<string | null>(null);
@@ -349,13 +351,20 @@ export default function RestaurantDetailPanel({
   };
 
   return (
-    <div className="sketch-box bg-[#fffdf9] p-3.5 sm:p-5 flex flex-col gap-3 sm:gap-4 relative">
-      {/* 移动端关闭按钮 */}
-      {onClose && (
+    <div
+      className={
+        embedded
+          ? 'bg-[#fffdf9] p-3.5 sm:p-5 flex flex-col gap-3 sm:gap-4 relative'
+          : 'sketch-box bg-[#fffdf9] p-3.5 sm:p-5 flex flex-col gap-3 sm:gap-4 relative'
+      }
+    >
+      {/* 独立面板关闭按钮（embedded 模式下由外层抽屉固定顶栏提供常驻关闭按钮） */}
+      {onClose && !embedded && (
         <button
           type="button"
           onClick={onClose}
           title="关闭详情"
+          aria-label="关闭详情"
           className="absolute -top-2.5 -right-2.5 sm:-top-3 sm:-right-3 z-20 w-8 h-8 sm:w-9 sm:h-9 rounded-full border-[2.5px] border-[#3b2314] shadow-[0_2.5px_0_#3b2314] bg-[#fff1d6] hover:bg-[#fde68a] font-black text-sm flex items-center justify-center cursor-pointer transition-all"
         >
           ✕
@@ -382,22 +391,22 @@ export default function RestaurantDetailPanel({
                   prev.includes(activePhotoUrl) ? prev : [...prev, activePhotoUrl]
                 )
               }
-              className={`w-full h-full object-cover object-center transition-opacity duration-200 ${
-                isPhotoLoaded ? 'opacity-100' : 'opacity-0'
+              className={`w-full h-full object-cover object-center transition-[opacity,transform] duration-300 ease-out ${
+                isPhotoLoaded ? 'opacity-100 scale-100' : 'opacity-0 scale-[1.02]'
               }`}
             />
 
             {/* 切图 / 首图下载中：立刻展示暖系手绘加载覆盖层，避免卡在旧图 */}
             {!isPhotoLoaded && (
-              <div className="absolute inset-0 bg-[#fff8eb] flex flex-col items-center justify-center gap-2 overflow-hidden">
+              <div className="absolute inset-0 bg-[#fff6e5] flex flex-col items-center justify-center gap-2 overflow-hidden">
                 <div
                   className="animate-shimmer absolute inset-0 pointer-events-none"
                   style={{
                     background:
-                      'linear-gradient(100deg, transparent 20%, rgba(253, 230, 138, 0.55) 50%, transparent 80%)',
+                      'linear-gradient(105deg, transparent 18%, rgba(253, 230, 138, 0.52) 50%, transparent 82%)',
                   }}
                 />
-                <div className="static-pill relative z-10 inline-flex items-center gap-2 px-3.5 py-1.5 bg-[#fffdf9]/92 backdrop-blur-sm shadow-[0_4px_12px_rgba(59,35,20,0.08)] text-[12.5px] font-black text-[#3b2314]">
+                <div className="static-pill relative z-10 inline-flex items-center gap-2 px-3.5 py-1.5 bg-[#fffdf9]/95 shadow-[0_4px_12px_rgba(59,35,20,0.08)] text-[12.5px] font-black text-[#3b2314]">
                   <span className="inline-block w-3.5 h-3.5 rounded-full border-[2.5px] border-[#f59e0b] border-t-transparent animate-spin" />
                   <span>
                     正在加载门店实拍
@@ -409,22 +418,15 @@ export default function RestaurantDetailPanel({
               </div>
             )}
           </>
-        ) : !foodImgFailed && food.visual.image ? (
-          <>
-            <img
-              src={food.visual.image}
-              alt={food.name}
-              decoding="async"
-              draggable={false}
-              onError={() => setFoodImgFailed(true)}
-              className="w-full h-full object-cover object-center"
-            />
-            <span className="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-full bg-[#3b2314]/80 text-[#fffbeb] text-[11px] font-bold backdrop-blur-[2px]">
-              菜品示意（暂无门店实拍）
-            </span>
-          </>
         ) : (
-          <FoodImagePlaceholder />
+          <>
+            <WarmImage src={food.visual.image} alt={food.name} />
+            {food.visual.image && (
+              <span className="absolute bottom-2.5 right-2.5 z-20 px-2.5 py-1 rounded-full bg-[#3b2314]/82 text-[#fffbeb] text-[11px] font-bold">
+                菜品示意（暂无门店实拍）
+              </span>
+            )}
+          </>
         )}
 
         {/* 多图切换控制（z-20 置于加载层之上，允许加载中途继续切换下一张） */}
@@ -620,16 +622,22 @@ export default function RestaurantDetailPanel({
             {phoneList.length > 0 && (
               <div className="flex items-start gap-2">
                 <PhoneIcon className="w-4 h-4 shrink-0 mt-0.5" />
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <strong className="text-[#3b2314]">联系电话：</strong>
-                  {phoneList.map((tel) => (
-                    <a
-                      key={tel}
-                      href={`tel:${tel}`}
-                      className="underline decoration-[#f59e0b] decoration-2 underline-offset-2 text-[#92400e] hover:text-[#3b2314]"
-                    >
-                      {tel}
-                    </a>
+                  {phoneList.map((tel, idx) => (
+                    <Fragment key={tel}>
+                      {idx > 0 && (
+                        <span className="text-[#b89778] font-bold select-none">
+                          {' / '}
+                        </span>
+                      )}
+                      <a
+                        href={`tel:${tel}`}
+                        className="underline decoration-[#f59e0b] decoration-2 underline-offset-2 text-[#92400e] hover:text-[#3b2314]"
+                      >
+                        {tel}
+                      </a>
+                    </Fragment>
                   ))}
                 </div>
               </div>

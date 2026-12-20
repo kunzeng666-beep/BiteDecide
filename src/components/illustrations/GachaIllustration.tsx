@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import { GACHA_COLORS } from '../../data/foods';
+import type { FoodCategory } from '../../types/food';
 
 interface GachaIllustrationProps {
   knobAngle: number;
@@ -7,6 +8,8 @@ interface GachaIllustrationProps {
   interactiveKnob?: boolean;
   size?: 'normal' | 'large';
   showHalo?: boolean;
+  activeCategories?: FoodCategory[];
+  emptyPool?: boolean;
   className?: string;
 }
 
@@ -28,9 +31,9 @@ interface BallConfig {
   delay: string;
 }
 
-// 14 颗错落堆叠的独立纯色扭蛋球（分前后两层景深，严格保持纯色无文字图标）
+// 14 颗错落堆叠的独立纯色扭蛋球（分前后两层景深，球色与 8 大类严格对应）
 const GACHA_BALLS: BallConfig[] = [
-  // ---- 后景深层（稍微靠后填补缝隙） ----
+  // ---- 后景深层 ----
   {
     id: 101,
     cx: 112,
@@ -83,7 +86,7 @@ const GACHA_BALLS: BallConfig[] = [
     delay: '-0.7s',
   },
 
-  // ---- 前景主层（饱满立体，各自独立弹跳） ----
+  // ---- 前景主层 ----
   {
     id: 1,
     cx: 96,
@@ -273,23 +276,30 @@ const GACHA_BALLS: BallConfig[] = [
   },
 ];
 
+/**
+ * 精品复古手绘扭蛋机插画：
+ * 统一采用「一锤定食」品牌色系（陶土珊瑚红 #EF5B44 + 奶油瓷白 #FFFDF9 + 香槟暖金 #FDE68A + 深咖 #3B2314），
+ * 造型克制高级，玻璃球仓内的 14 颗彩球可随限定大类实时联动变色。
+ */
 export default function GachaIllustration({
   knobAngle,
   onKnobClick,
   interactiveKnob = false,
   size = 'normal',
   showHalo = true,
+  activeCategories,
+  emptyPool = false,
   className,
 }: GachaIllustrationProps) {
   const sizeClass =
     className ??
     (size === 'large'
-      ? 'w-[min(78vw,460px,56dvh)] aspect-[280/270] h-auto'
-      : 'w-[126px] sm:w-[168px] md:w-[min(320px,34vw,38dvh)] aspect-[280/270] h-auto');
+      ? 'w-[min(64vw,310px)] sm:w-[350px] lg:w-[min(410px,36vw,54dvh)] aspect-[280/276] h-auto'
+      : 'w-[126px] sm:w-[168px] md:w-[min(320px,34vw,38dvh)] aspect-[280/276] h-auto');
 
   return (
     <svg
-      viewBox="0 0 280 270"
+      viewBox="0 0 280 276"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={`${sizeClass} shrink-0`}
@@ -297,69 +307,103 @@ export default function GachaIllustration({
       <defs>
         {/* 球仓圆形裁剪遮罩 */}
         <clipPath id="gachaGlobeClip">
-          <circle cx="140" cy="107" r="59" />
+          <circle cx="140" cy="109" r="59.5" />
         </clipPath>
 
-        {/* 玻璃球仓内部柔和立体渐变 */}
-        <radialGradient id="gachaGlassGrad" cx="38%" cy="32%" r="70%">
+        {/* 通透水晶球仓内部暖白微光渐变 */}
+        <radialGradient id="gachaGlassGrad" cx="35%" cy="28%" r="72%">
           <stop offset="0%" stopColor="#FFFFFF" />
-          <stop offset="68%" stopColor="#FFF7ED" />
-          <stop offset="100%" stopColor="#E0F2FE" />
+          <stop offset="62%" stopColor="#FFFBF4" />
+          <stop offset="100%" stopColor="#F1ECE4" />
         </radialGradient>
 
-        {/* 机身正面暗部边缘渐变感 */}
-        <linearGradient id="gachaBodyGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#FB7161" />
-          <stop offset="18%" stopColor="#EF5B44" />
-          <stop offset="82%" stopColor="#EF5B44" />
-          <stop offset="100%" stopColor="#D63E2A" />
+        {/* 穹顶冠盖陶土珊瑚立体渐变 */}
+        <linearGradient id="gachaCrownGrad" x1="94" y1="30" x2="186" y2="52" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#F77B66" />
+          <stop offset="52%" stopColor="#EF5B44" />
+          <stop offset="100%" stopColor="#D64530" />
+        </linearGradient>
+
+        {/* 机身陶土珊瑚釉面渐变 */}
+        <linearGradient id="gachaBodyGrad" x1="72" y1="168" x2="208" y2="248" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#F5745F" />
+          <stop offset="22%" stopColor="#EF5B44" />
+          <stop offset="78%" stopColor="#E4503A" />
+          <stop offset="100%" stopColor="#C93D29" />
+        </linearGradient>
+
+        {/* 香槟暖金装饰环渐变 */}
+        <linearGradient id="gachaGoldTrim" x1="74" y1="160" x2="206" y2="160" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FDE68A" />
+          <stop offset="48%" stopColor="#FCD34D" />
+          <stop offset="100%" stopColor="#F59E0B" />
         </linearGradient>
       </defs>
 
-      {/* 首页分屏模式才显示的虚线光晕圆环；独立展台模式下隐藏以避免穿帮 */}
+      {/* 首页分屏模式专属背景虚线暖光圆 */}
       {showHalo && (
         <circle
           cx="140"
-          cy="145"
+          cy="146"
           r="108"
           fill="#FED7AA"
           stroke="#3B2314"
-          strokeWidth="3.5"
+          strokeWidth="3.2"
           strokeDasharray="8 6"
         />
       )}
 
-      {/* 机器底座接触阴影 */}
+      {/* 展台接触柔和投影 */}
       <ellipse
         cx="140"
-        cy="256"
-        rx="74"
-        ry="8"
+        cy="262"
+        rx="82"
+        ry="9"
         fill="#3B2314"
-        opacity="0.16"
+        opacity="0.13"
+      />
+      <ellipse
+        cx="140"
+        cy="260"
+        rx="60"
+        ry="4.5"
+        fill="#3B2314"
+        opacity="0.12"
       />
 
-      {/* ==================== 1. 玻璃球仓与立体反光 ==================== */}
+      {/* ==================== 1. 通透玻璃球仓 ==================== */}
       <circle
         cx="140"
-        cy="107"
+        cy="109"
         r="62"
         fill="url(#gachaGlassGrad)"
         stroke="#3B2314"
-        strokeWidth="4"
+        strokeWidth="3.2"
       />
 
-      {/* 球仓内部顶部与底部的微阴影弧，增强球形进深 */}
+      {/* 球仓内壁柔和冷暖天光反光弧 */}
       <path
-        d="M84 82 A59 59 0 0 1 196 82 A64 38 0 0 0 84 82 Z"
-        fill="#BAE6FD"
-        opacity="0.35"
+        d="M84 85 A59 59 0 0 1 196 85 A66 40 0 0 0 84 85 Z"
+        fill="#FEF3C7"
+        opacity="0.52"
       />
 
-      {/* 14 颗各自独立晃动弹跳的纯色扭蛋球 */}
+      {/* 14 颗各自独立轻盈晃动的扭蛋彩球（随限定大类实时切换球色） */}
       <g clipPath="url(#gachaGlobeClip)">
-        {GACHA_BALLS.map((ball) => {
+        {GACHA_BALLS.map((ball, idx) => {
           const isBack = ball.layer === 'back';
+          const resolvedColor = emptyPool
+            ? '#E7D9C6'
+            : activeCategories && activeCategories.length > 0
+              ? GACHA_COLORS[activeCategories[idx % activeCategories.length]]
+              : ball.color;
+          const ballOpacity = emptyPool
+            ? isBack
+              ? 0.34
+              : 0.5
+            : isBack
+              ? 0.72
+              : 1;
           const ballStyle = {
             '--idle-x': ball.idleX,
             '--idle-y': ball.idleY,
@@ -377,286 +421,257 @@ export default function GachaIllustration({
               key={ball.id}
               className="gacha-single-ball"
               style={ballStyle}
-              opacity={isBack ? 0.72 : 1}
+              opacity={ballOpacity}
             >
-              {/* 纯色球体底色 */}
+              {/* 彩球主体 */}
               <circle
                 cx={ball.cx}
                 cy={ball.cy}
                 r={ball.r}
-                fill={ball.color}
+                fill={resolvedColor}
                 stroke="#3B2314"
-                strokeWidth={isBack ? 2.4 : 2.9}
+                strokeWidth={isBack ? 2.1 : 2.5}
+                style={{ transition: 'fill 0.22s ease' }}
               />
 
-              {/* 球体右下月牙立体暗影 */}
+              {/* 下半壳奶油透明微光感 */}
               <path
-                d={`M${ball.cx - ball.r * 0.65} ${ball.cy + ball.r * 0.65} A${ball.r} ${ball.r} 0 0 0 ${ball.cx + ball.r * 0.75} ${ball.cy - ball.r * 0.55} A${ball.r * 1.15} ${ball.r * 1.15} 0 0 1 ${ball.cx - ball.r * 0.65} ${ball.cy + ball.r * 0.65} Z`}
-                fill="#3B2314"
-                opacity="0.18"
+                d={`M${ball.cx - ball.r + 1.5} ${ball.cy + 0.5} A${ball.r - 1.5} ${ball.r - 1.5} 0 0 0 ${ball.cx + ball.r - 1.5} ${ball.cy + 0.5} Q${ball.cx} ${ball.cy + 4.5} ${ball.cx - ball.r + 1.5} ${ball.cy + 0.5} Z`}
+                fill="#FFFDF9"
+                opacity="0.34"
               />
 
-              {/* 扭蛋赤道中缝卡扣线 */}
+              {/* 月牙立体暗部 */}
+              <path
+                d={`M${ball.cx - ball.r * 0.62} ${ball.cy + ball.r * 0.65} A${ball.r} ${ball.r} 0 0 0 ${ball.cx + ball.r * 0.72} ${ball.cy - ball.r * 0.52} A${ball.r * 1.15} ${ball.r * 1.15} 0 0 1 ${ball.cx - ball.r * 0.62} ${ball.cy + ball.r * 0.65} Z`}
+                fill="#3B2314"
+                opacity="0.14"
+              />
+
+              {/* 赤道卡扣缝线 */}
               <path
                 d={`M${ball.cx - ball.r + 2} ${ball.cy} Q${ball.cx} ${
-                  ball.cy + 3.8
+                  ball.cy + 3.4
                 } ${ball.cx + ball.r - 2} ${ball.cy}`}
                 stroke="#3B2314"
-                strokeWidth="1.7"
-                strokeOpacity="0.4"
+                strokeWidth="1.5"
+                strokeOpacity="0.38"
                 fill="none"
               />
 
-              {/* 晶莹高光圆点 */}
+              {/* 晶莹高光点 */}
               <ellipse
                 cx={ball.cx - ball.r * 0.34}
                 cy={ball.cy - ball.r * 0.34}
-                rx={ball.r * 0.25}
-                ry={ball.r * 0.17}
+                rx={ball.r * 0.24}
+                ry={ball.r * 0.15}
                 transform={`rotate(-30 ${ball.cx - ball.r * 0.34} ${ball.cy - ball.r * 0.34})`}
                 fill="#FFFFFF"
-                opacity="0.85"
+                opacity="0.88"
               />
             </g>
           );
         })}
       </g>
 
-      {/* 玻璃球仓外圈描边 + 多重通透玻璃反光 */}
+      {/* 球仓外框与通透双弧玻璃高光 */}
       <circle
         cx="140"
-        cy="107"
+        cy="109"
         r="62"
         fill="none"
         stroke="#3B2314"
-        strokeWidth="4"
+        strokeWidth="3.2"
       />
-      {/* 左上主弧光 */}
       <path
-        d="M90 80 C97 61 116 52 135 51"
+        d="M91 81 C98 63 116 54 134 53"
         stroke="#FFFFFF"
-        strokeWidth="5.5"
+        strokeWidth="5"
         strokeLinecap="round"
         opacity="0.92"
       />
-      <circle cx="88" cy="91" r="2.8" fill="#FFFFFF" opacity="0.9" />
-      {/* 右下微弱玻璃反光 */}
+      <circle cx="88.5" cy="92" r="2.5" fill="#FFFFFF" opacity="0.9" />
       <path
         d="M188 128 C184 140 175 149 164 154"
         stroke="#FFFFFF"
-        strokeWidth="3.5"
+        strokeWidth="3"
         strokeLinecap="round"
-        opacity="0.55"
+        opacity="0.52"
       />
 
-      {/* ==================== 2. 顶部复古穹顶冠盖与黄铜颈环 ==================== */}
-      {/* 顶珠底座与宝石顶钮 */}
+      {/* ==================== 2. 精品穹顶冠盖与香槟金顶钮 ==================== */}
+      {/* 顶钮颈座与圆润香槟金顶珠 */}
       <rect
-        x="130"
-        y="24"
-        width="20"
+        x="131"
+        y="25"
+        width="18"
         height="7"
-        rx="3"
-        fill="#D97706"
-        stroke="#3B2314"
-        strokeWidth="3"
+        rx="3.5"
+        fill="#3B2314"
       />
       <circle
         cx="140"
-        cy="19"
-        r="8.5"
-        fill="#FBBF24"
+        cy="20"
+        r="7.5"
+        fill="#FDE68A"
         stroke="#3B2314"
-        strokeWidth="3.5"
+        strokeWidth="3"
       />
-      <circle cx="137" cy="16.5" r="2.5" fill="#FFFBEB" />
+      <circle cx="137.5" cy="17.8" r="2" fill="#FFFDF9" />
 
-      {/* 穹顶弧形红盖 */}
+      {/* 流畅弧形陶土冠盖 */}
       <path
-        d="M94 50 C96 27 184 27 186 50 Z"
-        fill="#EF4444"
-        stroke="#3B2314"
-        strokeWidth="3.8"
-        strokeLinejoin="round"
-      />
-      {/* 穹顶高光条与暗部阴影 */}
-      <path
-        d="M107 45 C112 34 126 31 138 31"
-        stroke="#FCA5A5"
-        strokeWidth="3.5"
-        strokeLinecap="round"
-      />
-      <path
-        d="M168 36 C176 39 181 44 183 49 H169 C169 44 168 39 168 36 Z"
-        fill="#B91C1C"
-        opacity="0.45"
-      />
-
-      {/* 上部黄铜压边带与铆钉 */}
-      <rect
-        x="90"
-        y="48"
-        width="100"
-        height="10"
-        rx="5"
-        fill="#F59E0B"
-        stroke="#3B2314"
-        strokeWidth="3.5"
-      />
-      <line
-        x1="96"
-        y1="51.5"
-        x2="184"
-        y2="51.5"
-        stroke="#FEF08A"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-      <circle cx="101" cy="53" r="1.8" fill="#3B2314" />
-      <circle cx="140" cy="53" r="1.8" fill="#3B2314" />
-      <circle cx="179" cy="53" r="1.8" fill="#3B2314" />
-
-      {/* ==================== 3. 中部双层黄铜腰环（衔接球仓与机身） ==================== */}
-      <rect
-        x="81"
-        y="151"
-        width="118"
-        height="8"
-        rx="4"
-        fill="#D97706"
+        d="M95 52 C98 29 182 29 185 52 Z"
+        fill="url(#gachaCrownGrad)"
         stroke="#3B2314"
         strokeWidth="3.2"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M108 46 C113 36 126 33 139 33"
+        stroke="#FFD8CC"
+        strokeWidth="3"
+        strokeLinecap="round"
+        opacity="0.9"
+      />
+
+      {/* 上颈香槟金修边环 */}
+      <rect
+        x="91"
+        y="49"
+        width="98"
+        height="9"
+        rx="4.5"
+        fill="url(#gachaGoldTrim)"
+        stroke="#3B2314"
+        strokeWidth="3"
+      />
+      <line
+        x1="98"
+        y1="52"
+        x2="182"
+        y2="52"
+        stroke="#FFFDF9"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        opacity="0.85"
+      />
+
+      {/* ==================== 3. 中部精致双阶腰环 ==================== */}
+      <rect
+        x="83"
+        y="153"
+        width="114"
+        height="8"
+        rx="4"
+        fill="#3B2314"
       />
       <rect
         x="75"
-        y="157"
+        y="159"
         width="130"
-        height="12"
-        rx="6"
-        fill="#FBBF24"
+        height="11"
+        rx="5.5"
+        fill="url(#gachaGoldTrim)"
         stroke="#3B2314"
-        strokeWidth="3.6"
+        strokeWidth="3"
       />
       <line
         x1="84"
-        y1="160.5"
+        y1="162.5"
         x2="196"
-        y2="160.5"
-        stroke="#FEF9C3"
-        strokeWidth="2.2"
+        y2="162.5"
+        stroke="#FFFDF9"
+        strokeWidth="2"
         strokeLinecap="round"
-      />
-      {/* 腰环两侧小螺钉 */}
-      <circle cx="88" cy="163" r="2" fill="#3B2314" />
-      <circle cx="192" cy="163" r="2" fill="#3B2314" />
-
-      {/* ==================== 4. 下半部精致复古机身与机械操作面板 ==================== */}
-      {/* 底部左右防滑黄铜机脚 */}
-      <path
-        d="M78 246 H98 L95 256 H81 L78 246 Z"
-        fill="#D97706"
-        stroke="#3B2314"
-        strokeWidth="3.5"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M182 246 H202 L199 256 H185 L182 246 Z"
-        fill="#D97706"
-        stroke="#3B2314"
-        strokeWidth="3.5"
-        strokeLinejoin="round"
+        opacity="0.85"
       />
 
-      {/* 机身主箱体 */}
+      {/* ==================== 4. 下半部雕塑感陶土机身 + 深咖品牌基座 ==================== */}
+      {/* 机身主轮廓（微收腰流线梯形） */}
       <path
-        d="M81 169 H199 L211 242 Q212 247 206 247 H74 Q68 247 69 242 L81 169 Z"
+        d="M81 170 H199 L209 242 Q210 248 204 248 H76 Q70 248 71 242 L81 170 Z"
         fill="url(#gachaBodyGrad)"
         stroke="#3B2314"
-        strokeWidth="4"
+        strokeWidth="3.2"
         strokeLinejoin="round"
       />
-      {/* 左侧边缘立体亮条 */}
+      {/* 机身左侧柔和釉面高光 */}
       <path
-        d="M86 174 L76 239"
-        stroke="#FDA4AF"
-        strokeWidth="3.5"
+        d="M86 177 L78 237"
+        stroke="#FFD8CC"
+        strokeWidth="3"
         strokeLinecap="round"
         opacity="0.65"
       />
-      {/* 底部黄铜围边基座 */}
+
+      {/* 深咖品牌基座（呼应一锤定食 D1 图标深咖底色） */}
       <rect
         x="67"
-        y="240"
+        y="243"
         width="146"
-        height="8"
-        rx="4"
-        fill="#F59E0B"
+        height="13"
+        rx="6.5"
+        fill="#3B2314"
+      />
+      {/* 基座顶部一抹香槟金细线 */}
+      <line
+        x1="78"
+        y1="247"
+        x2="202"
+        y2="247"
+        stroke="#FDE68A"
+        strokeWidth="2"
+        strokeLinecap="round"
+        opacity="0.75"
+      />
+      {/* 底部极简圆润橡胶垫脚 */}
+      <rect x="82" y="255" width="20" height="5" rx="2.5" fill="#23130A" />
+      <rect x="178" y="255" width="20" height="5" rx="2.5" fill="#23130A" />
+
+      {/* 正面奶油瓷白拱形操作面板 */}
+      <rect
+        x="86"
+        y="176"
+        width="108"
+        height="62"
+        rx="14"
+        fill="#FFFDF9"
         stroke="#3B2314"
-        strokeWidth="3.4"
+        strokeWidth="2.8"
       />
 
-      {/* 正面奶油色机械操纵面板底板 */}
+      {/* 左侧：极简黄铜投币口 */}
       <rect
-        x="85"
-        y="175"
-        width="110"
-        height="61"
-        rx="12"
-        fill="#FFF8EB"
-        stroke="#3B2314"
-        strokeWidth="3.2"
-      />
-      {/* 面板四角精密铆钉 */}
-      <circle cx="92" cy="182" r="1.8" fill="#92400E" />
-      <circle cx="188" cy="182" r="1.8" fill="#92400E" />
-      <circle cx="92" cy="229" r="1.8" fill="#92400E" />
-      <circle cx="188" cy="229" r="1.8" fill="#92400E" />
-
-      {/* ---- 面板左侧：精巧投币口与退币小按钮 ---- */}
-      <rect
-        x="93"
+        x="94"
         y="186"
-        width="19"
-        height="27"
-        rx="5"
-        fill="#FDE68A"
-        stroke="#3B2314"
-        strokeWidth="2.5"
-      />
-      {/* 竖向投币狭缝 */}
-      <rect x="100.5" y="190" width="4" height="13" rx="2" fill="#3B2314" />
-      {/* 退币红色小圆钮 */}
-      <circle
-        cx="102.5"
-        cy="208"
-        r="3"
-        fill="#EF4444"
-        stroke="#3B2314"
-        strokeWidth="1.8"
-      />
-
-      {/* ---- 面板右侧：绿色指示小灯与星形铭牌铆钉 ---- */}
-      <circle
-        cx="178"
-        cy="192"
-        r="4.5"
-        fill="#84CC16"
+        width="16"
+        height="24"
+        rx="6"
+        fill="#FEF3C7"
         stroke="#3B2314"
         strokeWidth="2.2"
       />
-      <circle cx="176.8" cy="190.8" r="1.3" fill="#FFFFFF" />
-      <rect
-        x="171"
-        y="202"
-        width="14"
-        height="8"
-        rx="3"
-        fill="#FED7AA"
+      <rect x="100.5" y="191" width="3" height="14" rx="1.5" fill="#3B2314" />
+
+      {/* 右侧：极简品牌四角星芒铭章（呼应全站极简图标语汇） */}
+      <circle
+        cx="178"
+        cy="198"
+        r="9.5"
+        fill="#FEF3C7"
         stroke="#3B2314"
         strokeWidth="2"
       />
+      <path
+        d="M178 192.2 L179.6 196.4 L183.8 198 L179.6 199.6 L178 203.8 L176.4 199.6 L172.2 198 L176.4 196.4 Z"
+        fill="#EF5B44"
+        stroke="#3B2314"
+        strokeWidth="1.1"
+        strokeLinejoin="round"
+      />
 
-      {/* ---- 面板中央：精细多层次金属旋转把手（支持点击拧动） ---- */}
+      {/* 中央：雕塑感香槟金旋转把手（支持直接点击旋转） */}
       <g
         onClick={(e) => {
           if (interactiveKnob && onKnobClick) {
@@ -670,128 +685,123 @@ export default function GachaIllustration({
             : ''
         }
       >
-        {/* 底座外圈刻度盘 */}
         <circle
           cx="140"
-          cy="193"
-          r="20"
-          fill="#FBBF24"
+          cy="196"
+          r="19"
+          fill="#FDE68A"
           stroke="#3B2314"
-          strokeWidth="3.2"
+          strokeWidth="2.8"
         />
         <circle
           cx="140"
-          cy="193"
-          r="14.5"
-          fill="#FEF9C3"
+          cy="196"
+          r="13.5"
+          fill="#FFFDF9"
           stroke="#3B2314"
-          strokeWidth="2.4"
+          strokeWidth="2"
+          strokeOpacity="0.35"
         />
 
-        {/* 可旋转把手组 */}
         <g
           style={{
-            transformOrigin: '140px 193px',
+            transformOrigin: '140px 196px',
             transform: `rotate(${knobAngle}deg)`,
             transition: 'transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1)',
           }}
         >
-          {/* 立体 T 型旋钮柄 */}
+          {/* 立体圆润旋钮横柄 */}
           <rect
-            x="119"
-            y="187"
-            width="42"
-            height="12"
-            rx="6"
+            x="120"
+            y="190.5"
+            width="40"
+            height="11"
+            rx="5.5"
             fill="#F59E0B"
             stroke="#3B2314"
-            strokeWidth="2.8"
+            strokeWidth="2.6"
           />
-          {/* 把手高光条 */}
           <line
-            x1="124"
-            y1="190"
-            x2="156"
-            y2="190"
-            stroke="#FEF08A"
-            strokeWidth="2.2"
+            x1="125"
+            y1="193.5"
+            x2="155"
+            y2="193.5"
+            stroke="#FEF3C7"
+            strokeWidth="2"
             strokeLinecap="round"
           />
-          {/* 两侧捏手抓握凹槽 */}
-          <line x1="126" y1="190" x2="126" y2="196" stroke="#3B2314" strokeWidth="1.8" />
-          <line x1="154" y1="190" x2="154" y2="196" stroke="#3B2314" strokeWidth="1.8" />
-          {/* 中心金属轴帽 */}
+          {/* 中心陶土珊瑚轴帽 */}
           <circle
             cx="140"
-            cy="193"
-            r="6"
-            fill="#EF4444"
+            cy="196"
+            r="5.5"
+            fill="#EF5B44"
             stroke="#3B2314"
-            strokeWidth="2.4"
+            strokeWidth="2.2"
           />
-          <circle cx="138.5" cy="191.5" r="1.6" fill="#FFFFFF" opacity="0.85" />
+          <circle cx="138.6" cy="194.6" r="1.4" fill="#FFFDF9" />
         </g>
       </g>
 
-      {/* ==================== 5. 底部带半透明推拉挡板的出球通道 ==================== */}
-      {/* 出球口拱形外框 */}
+      {/* ==================== 5. 底部磨砂质感拱形出球口 ==================== */}
       <rect
-        x="113"
-        y="217"
-        width="54"
-        height="27"
+        x="114"
+        y="219"
+        width="52"
+        height="24"
         rx="8"
-        fill="#D97706"
-        stroke="#3B2314"
-        strokeWidth="3.2"
+        fill="#3B2314"
       />
-      {/* 深色内槽通道 */}
-      <rect x="118" y="221" width="44" height="20" rx="5" fill="#29160B" />
-      {/* 内部斜坡微光 */}
-      <path d="M120 240 L126 232 H154 L160 240 Z" fill="#5C341E" />
-      {/* 半透明亚克力推拉挡板 + 顶部合页 + 斜向反光 */}
+      <rect
+        x="118"
+        y="222.5"
+        width="44"
+        height="17"
+        rx="5"
+        fill="#241309"
+      />
+      <path d="M120 239.5 L126 232 H154 L160 239.5 Z" fill="#5A331C" />
+      {/* 亚克力透明挡板与斜向高光 */}
       <rect
         x="119"
-        y="222"
+        y="223.5"
         width="42"
-        height="17"
+        height="14.5"
         rx="4"
         fill="#FFFDF9"
-        fillOpacity="0.22"
+        fillOpacity="0.2"
         stroke="#FDE68A"
-        strokeWidth="1.5"
-        strokeOpacity="0.6"
+        strokeWidth="1.2"
+        strokeOpacity="0.55"
       />
       <line
         x1="126"
-        y1="235"
-        x2="136"
-        y2="225"
+        y1="234"
+        x2="135"
+        y2="225.5"
         stroke="#FFFFFF"
-        strokeWidth="2.2"
+        strokeWidth="2"
         strokeLinecap="round"
         opacity="0.55"
       />
       <line
-        x1="135"
-        y1="235"
-        x2="141"
-        y2="229"
+        x1="134"
+        y1="234"
+        x2="140"
+        y2="228.5"
         stroke="#FFFFFF"
-        strokeWidth="1.8"
+        strokeWidth="1.6"
         strokeLinecap="round"
-        opacity="0.45"
+        opacity="0.42"
       />
-      {/* 挡板底部推拉把手边 */}
       <rect
         x="128"
         y="236"
         width="24"
-        height="3.5"
-        rx="1.7"
-        fill="#FBBF24"
-        stroke="#3B2314"
-        strokeWidth="1.5"
+        height="2.5"
+        rx="1.25"
+        fill="#FDE68A"
+        opacity="0.85"
       />
     </svg>
   );

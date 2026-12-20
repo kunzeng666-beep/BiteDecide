@@ -1,5 +1,5 @@
-import { useState } from 'react';
 import type { AnswerValue, QuestionOption } from '../../types/question';
+import WarmImage from '../shared/WarmImage';
 
 interface OptionImageCardProps {
   option: QuestionOption;
@@ -229,8 +229,6 @@ export default function OptionImageCard({
   selected = false,
   onSelect,
 }: OptionImageCardProps) {
-  const [imgError, setImgError] = useState(false);
-
   return (
     <button
       type="button"
@@ -241,22 +239,18 @@ export default function OptionImageCard({
           : 'bg-[#fffdf9] shadow-[0_3.5px_0_#3b2314] hover:-translate-y-0.5 hover:shadow-[0_5.5px_0_#3b2314] hover:bg-[#fff8eb] active:translate-y-[2px] active:shadow-[0_1px_0_#3b2314]'
       }`}
     >
-      {/* 选项图片区（与 16:9 插画严格同比例适配，防止在任意屏幕宽度下出现裁切缺损） */}
+      {/* 选项图片区（与 16:9 插画严格同比例适配，未完成下载时展示暖系扫光与餐盖微动效） */}
       <div className="w-full aspect-video bg-[#fff8eb] border-b-[1.5px] border-[#3b2314]/20 overflow-hidden relative">
-        {!imgError && option.image ? (
-          <img
-            src={option.image}
-            alt={option.label}
-            decoding="async"
-            draggable={false}
-            onError={() => setImgError(true)}
-            className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]"
-          />
-        ) : (
-          <div className="w-full h-full transition-transform duration-300 group-hover:scale-[1.03]">
-            <OptionIllustrationFallback value={option.value} />
-          </div>
-        )}
+        <WarmImage
+          src={option.image}
+          alt={option.label}
+          className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]"
+          fallback={
+            <div className="w-full h-full transition-transform duration-300 group-hover:scale-[1.03]">
+              <OptionIllustrationFallback value={option.value} />
+            </div>
+          }
+        />
 
         {selected && (
           <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-[#3b2314] text-[#fde047] text-xs font-black flex items-center justify-center shadow-sm">

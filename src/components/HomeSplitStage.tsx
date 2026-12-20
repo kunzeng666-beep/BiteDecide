@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { FoodItem } from '../types/food';
 import type { ActiveLocation } from '../types/restaurant';
 import type { EnvironmentContextData } from '../utils/amapWeather';
@@ -50,6 +50,31 @@ export default function HomeSplitStage() {
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
+  // 同步浏览器历史栈，使手机侧滑返回 / 浏览器后退按「附近好店 → 舞台 → 首页」逐级回退而非直接退出站点
+  useEffect(() => {
+    const handlePopState = (e: PopStateEvent) => {
+      const state = e.state as { biteStage?: string; depth?: number } | null;
+      if (state?.biteStage === 'restaurant') {
+        return;
+      }
+      if (state?.biteStage === 'chef' || state?.biteStage === 'gacha') {
+        setHammerFood(null);
+        setConfirmedFood(null);
+        setScrolledPastHero(false);
+        setMode(state.biteStage);
+        return;
+      }
+      setHammerFood(null);
+      setConfirmedFood(null);
+      setScrolledPastHero(false);
+      scrollContainerRef.current?.scrollTo({ top: 0 });
+      setMode('overview');
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
   const handleEnvLoaded = useCallback((env: EnvironmentContextData) => {
     setEnvContext(env);
   }, []);
@@ -59,13 +84,51 @@ export default function HomeSplitStage() {
     setHammerFood(food);
   }, []);
 
+  const handleHammerImpact = useCallback((food: FoodItem) => {
+    setConfirmedFood(food);
+    const curState = window.history.state as {
+      biteStage?: string;
+      depth?: number;
+    } | null;
+    if (curState?.biteStage !== 'restaurant') {
+      const nextDepth =
+        typeof curState?.depth === 'number' ? curState.depth + 1 : 1;
+      window.history.pushState(
+        { biteStage: 'restaurant', depth: nextDepth },
+        ''
+      );
+    }
+  }, []);
+
   const enterStageMode = (target: 'chef' | 'gacha') => {
     setScrolledPastHero(false);
     scrollContainerRef.current?.scrollTo({ top: 0 });
+    const curState = window.history.state as { biteStage?: string } | null;
+    if (curState?.biteStage !== target) {
+      window.history.pushState({ biteStage: target, depth: 1 }, '');
+    }
     setMode(target);
   };
 
+  const handleBackFromRestaurantToStage = () => {
+    const curState = window.history.state as { biteStage?: string } | null;
+    if (curState?.biteStage === 'restaurant') {
+      window.history.back();
+      return;
+    }
+    setHammerFood(null);
+    setConfirmedFood(null);
+  };
+
   const handleBackToOverview = () => {
+    const curState = window.history.state as {
+      biteStage?: string;
+      depth?: number;
+    } | null;
+    if (typeof curState?.depth === 'number' && curState.depth > 0) {
+      window.history.go(-curState.depth);
+      return;
+    }
     setHammerFood(null);
     setConfirmedFood(null);
     setScrolledPastHero(false);
@@ -101,22 +164,24 @@ export default function HomeSplitStage() {
         onEnvLoaded={handleEnvLoaded}
       />
 
-      {/* 2. 左上角“返回首页”按钮（实体胶囊按键，仅在进入小厨师或扭蛋机且未展开附近好店页时显示） */}
+      {/* 2. 左上角“返回首页”按钮（入场略延迟 120ms 与 TopHud 退场错峰，避免切换瞬间重叠） */}
       <button
         type="button"
         onClick={handleBackToOverview}
-        className={`sketch-btn sketch-btn-soft fixed top-3 left-3 sm:top-5 sm:left-6 z-40 px-4 py-2 sm:px-5 sm:py-2.5 text-[13px] sm:text-[14.5px] inline-flex items-center gap-1.5 sm:gap-2 transition-all duration-300 ${
+        className={`sketch-btn sketch-btn-soft fixed top-3 left-3 sm:top-5 sm:left-6 z-40 px-4 py-2 sm:px-5 sm:py-2.5 text-[13px] sm:text-[14.5px] inline-flex items-center gap-1.5 sm:gap-2 transition-all ${
           mode !== 'overview' && !confirmedFood
-            ? 'opacity-100 translate-x-0 visible pointer-events-auto'
-            : 'opacity-0 -translate-x-4 invisible pointer-events-none'
+            ? 'duration-200 delay-120 opacity-100 translate-x-0 visible pointer-events-auto'
+            : 'duration-120 delay-0 opacity-0 -translate-x-3 invisible pointer-events-none'
         }`}
       >
         <span>←</span>
         <span>返回首页</span>
       </button>
 
-      {/* 3. 首屏主舞台：宽屏左右一分为二，窄屏/移动端上下一分为二（首屏保持 100% 纯粹视觉） */}
+      {/* 3. 首屏主舞台（附近好店全屏展开时通过 inert + aria-hidden 隔离底层键盘焦点与无障碍树） */}
       <main
+        aria-hidden={Boolean(confirmedFood)}
+        inert={Boolean(confirmedFood)}
         className={`w-full flex relative shrink-0 ${
           mode === 'overview'
             ? 'min-h-[100dvh] md:h-[100dvh] flex-col md:flex-row'
@@ -302,7 +367,10 @@ export default function HomeSplitStage() {
             /* 进入扭蛋机全屏态：沉浸式居中扭蛋舞台 + 完整三段式破壳动效 */
             <div className="relative z-10 w-full h-full flex items-center justify-center">
               <Suspense fallback={<StageFallback label="正在装填美食扭蛋…" />}>
-                <GachaStageView onConfirmFood={handleConfirmFood} />
+                <GachaStageView
+                  isOccluded={Boolean(confirmedFood)}
+                  onConfirmFood={handleConfirmFood}
+                />
               </Suspense>
             </div>
           ) : null}
@@ -329,10 +397,7 @@ export default function HomeSplitStage() {
             envContext={envContext}
             savedLocation={savedLocation}
             onLocationChange={setSavedLocation}
-            onBackToStage={() => {
-              setHammerFood(null);
-              setConfirmedFood(null);
-            }}
+            onBackToStage={handleBackFromRestaurantToStage}
             onBackToHome={handleBackToOverview}
           />
         </Suspense>
@@ -344,7 +409,7 @@ export default function HomeSplitStage() {
           <HammerSlamOverlay
             key={`hammer-${hammerFood.name}`}
             food={hammerFood}
-            onImpact={() => setConfirmedFood(hammerFood)}
+            onImpact={() => handleHammerImpact(hammerFood)}
             onComplete={() => setHammerFood(null)}
           />
         </Suspense>
